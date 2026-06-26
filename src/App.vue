@@ -198,6 +198,8 @@ export default {
 }
 
 .qrcode-input {
+    width: 100%;
+    box-sizing: border-box;
     padding: 8px;
     border: 2px solid var(--color-border-dark);
     border-radius: var(--border-radius);
@@ -241,11 +243,14 @@ export default {
 }
 
 .qrcode-preview {
-    flex: 1 1 280px;
+    flex: 1 1 300px;
+    min-width: 0;
+    align-self: flex-start;
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 280px;
+    aspect-ratio: 1 / 1;
+    max-width: 360px;
     border-radius: var(--border-radius-large);
     background-color: var(--color-background-hover);
 }
@@ -262,8 +267,11 @@ export default {
 }
 
 .qrcode-canvas {
-    max-width: 100%;
-    height: auto;
+    display: block;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
 }
 
 .qrcode-hint {
