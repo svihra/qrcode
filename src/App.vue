@@ -37,7 +37,7 @@
                 <label class="qrcode-field">
                     <span>{{ t('qrcode', 'Error correction') }}</span>
                     <select v-model="errorLevel" class="qrcode-input">
-                        <option v-for="level in errorLevels" :key="level" :value="level">{{ level }}</option>
+                        <option v-for="o in errorLevelOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
                     </select>
                 </label>
                 <label class="qrcode-field">
@@ -70,7 +70,7 @@
 import QRCode from 'qrcode'
 import { translate as t } from '@nextcloud/l10n'
 
-import { CONTENT_TYPES, ERROR_LEVELS, encodePayload, qrOptions } from './qr.js'
+import { CONTENT_TYPES, encodePayload, qrOptions } from './qr.js'
 
 export default {
     name: 'App',
@@ -78,7 +78,6 @@ export default {
     data() {
         return {
             contentTypes: CONTENT_TYPES,
-            errorLevels: ERROR_LEVELS,
             sizes: [256, 512, 1024],
             contentType: 'url',
             content: '',
@@ -94,6 +93,14 @@ export default {
     computed: {
         payload() {
             return encodePayload(this.contentType, { content: this.content })
+        },
+        errorLevelOptions() {
+            return [
+                { value: 'L', label: t('qrcode', 'Low — 7% recovery') },
+                { value: 'M', label: t('qrcode', 'Medium — 15% recovery') },
+                { value: 'Q', label: t('qrcode', 'Quartile — 25% recovery') },
+                { value: 'H', label: t('qrcode', 'High — 30% recovery') },
+            ]
         },
         options() {
             return qrOptions({
@@ -249,8 +256,9 @@ export default {
     display: flex;
     align-items: center;
     justify-content: center;
-    aspect-ratio: 1 / 1;
-    max-width: 360px;
+    box-sizing: border-box;
+    padding: 16px;
+    min-height: 320px;
     border-radius: var(--border-radius-large);
     background-color: var(--color-background-hover);
 }
@@ -269,9 +277,8 @@ export default {
 .qrcode-canvas {
     display: block;
     width: 100%;
-    height: 100%;
-    aspect-ratio: 1 / 1;
-    object-fit: contain;
+    max-width: 288px;
+    height: auto;
 }
 
 .qrcode-hint {
