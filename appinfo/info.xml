@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
+    <id>qrcode</id>
+    <name>QR Code</name>
+    <summary>Generate QR codes, including for public share links</summary>
+    <description><![CDATA[
+Generate QR codes inside Nextcloud.
+
+- A generator page: encode any URL or text (more types coming), choose colours, error-correction level, size and PNG/SVG output, with a transparent background by default.
+- From the Files app: show a QR code for a file's public share link, ready to scan.
+
+QR codes are rendered entirely in your browser; nothing is sent to an external service.
+    ]]></description>
+    <version>0.1.0</version>
+    <licence>agpl</licence>
+    <author>Peter Svihra</author>
+    <namespace>QrCode</namespace>
+    <category>tools</category>
+    <dependencies>
+        <nextcloud min-version="30" max-version="30"/>
+    </dependencies>
+    <navigations>
+        <navigation>
+            <name>QR Code</name>
+            <route>qrcode.page.index</route>
+            <order>10</order>
+        </navigation>
+    </navigations>
+</info>

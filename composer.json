@@ -1,0 +1,10 @@
+{
+    "name": "psvihra/qrcode",
+    "description": "QR Code app for Nextcloud",
+    "license": "AGPL-3.0-or-later",
+    "autoload": {
+        "psr-4": {
+            "OCA\\QrCode\\": "lib/"
+        }
+    }
+}
