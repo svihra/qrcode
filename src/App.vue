@@ -1,18 +1,274 @@
 <template>
     <main class="qrcode-app">
-        <h2>QR Code</h2>
-        <p>Generator coming soon.</p>
+        <form class="qrcode-controls" @submit.prevent>
+            <h2>{{ t('qrcode', 'QR Code') }}</h2>
+
+            <fieldset class="qrcode-types">
+                <legend>{{ t('qrcode', 'Type') }}</legend>
+                <label v-for="type in contentTypes" :key="type.id" class="qrcode-radio">
+                    <input v-model="contentType" type="radio" name="content-type" :value="type.id">
+                    {{ type.label }}
+                </label>
+            </fieldset>
+
+            <label class="qrcode-field">
+                <span>{{ contentType === 'url' ? t('qrcode', 'URL to encode') : t('qrcode', 'Text to encode') }}</span>
+                <input v-model="content" type="text" class="qrcode-input"
+                    :placeholder="contentType === 'url' ? 'https://example.com' : t('qrcode', 'Any text')">
+            </label>
+
+            <div class="qrcode-row">
+                <label class="qrcode-field">
+                    <span>{{ t('qrcode', 'Foreground') }}</span>
+                    <input v-model="dark" type="color" class="qrcode-color" :aria-label="t('qrcode', 'Foreground colour')">
+                </label>
+                <label v-if="!transparent" class="qrcode-field">
+                    <span>{{ t('qrcode', 'Background') }}</span>
+                    <input v-model="light" type="color" class="qrcode-color" :aria-label="t('qrcode', 'Background colour')">
+                </label>
+            </div>
+
+            <label class="qrcode-checkbox">
+                <input v-model="transparent" type="checkbox">
+                {{ t('qrcode', 'Transparent background') }}
+            </label>
+
+            <div class="qrcode-row">
+                <label class="qrcode-field">
+                    <span>{{ t('qrcode', 'Error correction') }}</span>
+                    <select v-model="errorLevel" class="qrcode-input">
+                        <option v-for="level in errorLevels" :key="level" :value="level">{{ level }}</option>
+                    </select>
+                </label>
+                <label class="qrcode-field">
+                    <span>{{ t('qrcode', 'Size') }}</span>
+                    <select v-model.number="size" class="qrcode-input">
+                        <option v-for="px in sizes" :key="px" :value="px">{{ px }} px</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="qrcode-actions">
+                <button type="button" class="primary" :disabled="!payload" @click="downloadPng">
+                    {{ t('qrcode', 'Download PNG') }}
+                </button>
+                <button type="button" :disabled="!payload" @click="downloadSvg">
+                    {{ t('qrcode', 'Download SVG') }}
+                </button>
+            </div>
+        </form>
+
+        <div class="qrcode-preview" :class="{ 'qrcode-preview--checkered': transparent }">
+            <canvas v-show="payload && !error" ref="canvas" class="qrcode-canvas" :aria-label="t('qrcode', 'QR code preview')" />
+            <p v-if="!payload" class="qrcode-hint">{{ t('qrcode', 'Enter content to generate a QR code.') }}</p>
+            <p v-else-if="error" class="qrcode-hint">{{ error }}</p>
+        </div>
     </main>
 </template>
 
 <script>
+import QRCode from 'qrcode'
+import { translate as t } from '@nextcloud/l10n'
+
+import { CONTENT_TYPES, ERROR_LEVELS, encodePayload, qrOptions } from './qr.js'
+
 export default {
     name: 'App',
+
+    data() {
+        return {
+            contentTypes: CONTENT_TYPES,
+            errorLevels: ERROR_LEVELS,
+            sizes: [256, 512, 1024],
+            contentType: 'url',
+            content: '',
+            dark: '#000000',
+            light: '#ffffff',
+            transparent: true,
+            errorLevel: 'M',
+            size: 512,
+            error: '',
+        }
+    },
+
+    computed: {
+        payload() {
+            return encodePayload(this.contentType, { content: this.content })
+        },
+        options() {
+            return qrOptions({
+                dark: this.dark,
+                light: this.light,
+                transparent: this.transparent,
+                errorLevel: this.errorLevel,
+                size: this.size,
+            })
+        },
+    },
+
+    watch: {
+        payload: 'render',
+        options: { handler: 'render', deep: true },
+    },
+
+    methods: {
+        t,
+
+        async render() {
+            this.error = ''
+            if (!this.payload) {
+                return
+            }
+            try {
+                await QRCode.toCanvas(this.$refs.canvas, this.payload, this.options)
+            } catch (e) {
+                this.error = t('qrcode', 'Could not generate a QR code: {message}', { message: e.message })
+            }
+        },
+
+        triggerDownload(blob, filename) {
+            const url = URL.createObjectURL(blob)
+            const link = document.createElement('a')
+            link.href = url
+            link.download = filename
+            link.click()
+            URL.revokeObjectURL(url)
+        },
+
+        downloadPng() {
+            this.$refs.canvas.toBlob((blob) => this.triggerDownload(blob, 'qrcode.png'), 'image/png')
+        },
+
+        async downloadSvg() {
+            const svg = await QRCode.toString(this.payload, { ...this.options, type: 'svg' })
+            this.triggerDownload(new Blob([svg], { type: 'image/svg+xml' }), 'qrcode.svg')
+        },
+    },
 }
 </script>
 
 <style scoped>
 .qrcode-app {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
     padding: 24px;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.qrcode-controls {
+    flex: 1 1 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.qrcode-types {
+    border: none;
+    display: flex;
+    gap: 16px;
+    padding: 0;
+}
+
+.qrcode-types legend {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+.qrcode-radio,
+.qrcode-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.qrcode-row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.qrcode-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 0;
+}
+
+.qrcode-input {
+    padding: 8px;
+    border: 2px solid var(--color-border-dark);
+    border-radius: var(--border-radius);
+    background-color: var(--color-main-background);
+    color: var(--color-main-text);
+}
+
+.qrcode-color {
+    width: 100%;
+    height: 36px;
+    padding: 2px;
+    border: 2px solid var(--color-border-dark);
+    border-radius: var(--border-radius);
+    background-color: var(--color-main-background);
+    cursor: pointer;
+}
+
+.qrcode-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.qrcode-actions button {
+    padding: 8px 16px;
+    border-radius: var(--border-radius-element, var(--border-radius-pill));
+    border: 2px solid transparent;
+    background-color: var(--color-background-dark);
+    color: var(--color-main-text);
+    cursor: pointer;
+}
+
+.qrcode-actions button.primary {
+    background-color: var(--color-primary-element);
+    color: var(--color-primary-element-text);
+}
+
+.qrcode-actions button:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+.qrcode-preview {
+    flex: 1 1 280px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 280px;
+    border-radius: var(--border-radius-large);
+    background-color: var(--color-background-hover);
+}
+
+.qrcode-preview--checkered {
+    background-color: #fff;
+    background-image:
+        linear-gradient(45deg, #ccc 25%, transparent 25%),
+        linear-gradient(-45deg, #ccc 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #ccc 75%),
+        linear-gradient(-45deg, transparent 75%, #ccc 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+}
+
+.qrcode-canvas {
+    max-width: 100%;
+    height: auto;
+}
+
+.qrcode-hint {
+    color: var(--color-text-maxcontrast);
+    padding: 16px;
+    text-align: center;
 }
 </style>
