@@ -3,69 +3,86 @@
         <form class="qrcode-controls" @submit.prevent>
             <h2>{{ t('qrcode', 'QR Code') }}</h2>
 
-            <label class="qrcode-field">
-                <span>{{ t('qrcode', 'Type') }}</span>
-                <select v-model="contentType" class="qrcode-input">
-                    <option v-for="type in contentTypes" :key="type.id" :value="type.id">{{ t('qrcode', type.label) }}</option>
-                </select>
-            </label>
+            <section class="qrcode-section">
+                <h3>{{ t('qrcode', 'Content') }}</h3>
+                <div class="qrcode-stack">
+                    <label class="qrcode-field">
+                        <span>{{ t('qrcode', 'Type') }}</span>
+                        <select v-model="contentType" class="qrcode-input">
+                            <option v-for="type in contentTypes" :key="type.id" :value="type.id">{{ t('qrcode', type.label) }}</option>
+                        </select>
+                    </label>
 
-            <div v-for="field in currentType.fields" :key="field.key">
-                <label v-if="field.type === 'checkbox'" class="qrcode-checkbox">
-                    <input v-model="fields[field.key]" type="checkbox">
-                    {{ t('qrcode', field.label) }}
-                </label>
-                <label v-else class="qrcode-field">
-                    <span>{{ t('qrcode', field.label) }}</span>
-                    <textarea v-if="field.type === 'textarea'" v-model="fields[field.key]" class="qrcode-input" rows="3" />
-                    <select v-else-if="field.type === 'select'" v-model="fields[field.key]" class="qrcode-input">
-                        <option v-for="opt in field.options" :key="opt" :value="opt">{{ opt }}</option>
-                    </select>
-                    <input v-else v-model="fields[field.key]" :type="field.type" class="qrcode-input" :placeholder="field.placeholder || ''">
-                </label>
-            </div>
+                    <div class="qrcode-fields">
+                        <template v-for="field in currentType.fields" :key="field.key">
+                            <label v-if="field.type === 'checkbox'" class="qrcode-checkbox qrcode-span">
+                                <input v-model="fields[field.key]" type="checkbox">
+                                {{ t('qrcode', field.label) }}
+                            </label>
+                            <label v-else :class="['qrcode-field', { 'qrcode-span': field.type === 'textarea' }]">
+                                <span>{{ t('qrcode', field.label) }}</span>
+                                <textarea v-if="field.type === 'textarea'" v-model="fields[field.key]" class="qrcode-input" rows="3" />
+                                <select v-else-if="field.type === 'select'" v-model="fields[field.key]" class="qrcode-input">
+                                    <option v-for="opt in field.options" :key="opt" :value="opt">{{ opt }}</option>
+                                </select>
+                                <input v-else v-model="fields[field.key]" :type="field.type" class="qrcode-input" :placeholder="field.placeholder || ''">
+                            </label>
+                        </template>
+                    </div>
+                </div>
+            </section>
 
-            <div class="qrcode-row">
-                <label class="qrcode-field">
-                    <span>{{ t('qrcode', 'Foreground') }}</span>
-                    <input v-model="dark" type="color" class="qrcode-color" :aria-label="t('qrcode', 'Foreground colour')">
-                </label>
-                <label v-if="!transparent" class="qrcode-field">
-                    <span>{{ t('qrcode', 'Background') }}</span>
-                    <input v-model="light" type="color" class="qrcode-color" :aria-label="t('qrcode', 'Background colour')">
-                </label>
-            </div>
+            <details class="qrcode-section">
+                <summary>{{ t('qrcode', 'Appearance') }}</summary>
+                <div class="qrcode-stack">
+                    <div class="qrcode-row">
+                        <label class="qrcode-field">
+                            <span>{{ t('qrcode', 'Foreground') }}</span>
+                            <input v-model="dark" type="color" class="qrcode-color" :aria-label="t('qrcode', 'Foreground colour')">
+                        </label>
+                        <label v-if="!transparent" class="qrcode-field">
+                            <span>{{ t('qrcode', 'Background') }}</span>
+                            <input v-model="light" type="color" class="qrcode-color" :aria-label="t('qrcode', 'Background colour')">
+                        </label>
+                    </div>
 
-            <div v-if="presets.length" class="qrcode-swatches" role="group" :aria-label="t('qrcode', 'Colour presets')">
-                <button v-for="(preset, index) in presets"
-                    :key="index"
-                    type="button"
-                    class="qrcode-swatch"
-                    :style="{ backgroundColor: preset.color }"
-                    :title="preset.name"
-                    :aria-label="t('qrcode', 'Apply preset {name}', { name: preset.name })"
-                    @click="applyPreset(preset)" />
-            </div>
+                    <div v-if="presets.length" class="qrcode-swatches" role="group" :aria-label="t('qrcode', 'Colour presets')">
+                        <button v-for="(preset, index) in presets"
+                            :key="index"
+                            type="button"
+                            :class="['qrcode-swatch', { 'qrcode-swatch--selected': dark === preset.color }]"
+                            :style="{ backgroundColor: preset.color }"
+                            :title="preset.name"
+                            :aria-label="t('qrcode', 'Apply preset {name}', { name: preset.name })"
+                            @click="applyPreset(preset)" />
+                    </div>
 
-            <label class="qrcode-checkbox">
-                <input v-model="transparent" type="checkbox">
-                {{ t('qrcode', 'Transparent background') }}
-            </label>
+                    <label class="qrcode-checkbox">
+                        <input v-model="transparent" type="checkbox">
+                        {{ t('qrcode', 'Transparent background') }}
+                    </label>
+                </div>
+            </details>
 
-            <div class="qrcode-row">
-                <label class="qrcode-field">
-                    <span>{{ t('qrcode', 'Error correction') }}</span>
-                    <select v-model="errorLevel" class="qrcode-input">
-                        <option v-for="o in errorLevelOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
-                    </select>
-                </label>
-                <label class="qrcode-field">
-                    <span>{{ t('qrcode', 'Size') }}</span>
-                    <select v-model.number="size" class="qrcode-input">
-                        <option v-for="px in sizes" :key="px" :value="px">{{ px }} px</option>
-                    </select>
-                </label>
-            </div>
+            <section class="qrcode-section">
+                <h3>{{ t('qrcode', 'Output') }}</h3>
+                <div class="qrcode-stack">
+                    <div class="qrcode-row">
+                        <label class="qrcode-field">
+                            <span>{{ t('qrcode', 'Error correction') }}</span>
+                            <select v-model="errorLevel" class="qrcode-input">
+                                <option v-for="o in errorLevelOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+                            </select>
+                        </label>
+                        <label class="qrcode-field">
+                            <span>{{ t('qrcode', 'Size') }}</span>
+                            <select v-model.number="size" class="qrcode-input">
+                                <option v-for="px in sizes" :key="px" :value="px">{{ px }} px</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+            </section>
 
             <div class="qrcode-actions">
                 <button type="button" class="primary" :disabled="!payload" @click="downloadPng">
@@ -77,13 +94,13 @@
             </div>
         </form>
 
-        <div class="qrcode-preview" :class="{ 'qrcode-preview--checkered': transparent }">
-            <div class="qrcode-stage">
+        <aside class="qrcode-preview">
+            <div class="qrcode-stage" :class="{ 'qrcode-stage--checkered': transparent && payload && !error, 'qrcode-stage--empty': !payload || error }">
                 <canvas v-show="payload && !error" ref="canvas" class="qrcode-canvas" :aria-label="t('qrcode', 'QR code preview')" />
                 <p v-if="!payload" class="qrcode-hint" aria-live="polite">{{ t('qrcode', 'Enter content to generate a QR code.') }}</p>
                 <p v-else-if="error" class="qrcode-hint" aria-live="polite">{{ error }}</p>
             </div>
-        </div>
+        </aside>
     </main>
 </template>
 
@@ -202,39 +219,72 @@ export default {
 
 <style scoped>
 .qrcode-app {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 32px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(260px, 32%, 420px);
+    gap: 24px;
     padding: 24px;
-    max-width: 900px;
+    max-width: 1100px;
     margin: 0 auto;
 }
 
 .qrcode-controls {
-    flex: 1 1 320px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
-}
-
-.qrcode-types {
-    border: none;
-    display: flex;
     gap: 16px;
-    padding: 0;
+    min-width: 0;
 }
 
-.qrcode-types legend {
-    font-weight: bold;
-    margin-bottom: 4px;
+.qrcode-controls h2 {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0;
 }
 
-.qrcode-radio,
-.qrcode-checkbox {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+/* Sections (bordered cards) */
+.qrcode-section {
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-large);
+    background-color: var(--color-background-hover);
+}
+
+.qrcode-section > h3,
+.qrcode-section > summary {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--color-text-maxcontrast);
+    margin: 0;
+}
+
+.qrcode-section > summary {
     cursor: pointer;
+}
+
+details.qrcode-section[open] > summary {
+    margin-bottom: 12px;
+}
+
+.qrcode-section > h3 {
+    margin-bottom: 12px;
+}
+
+.qrcode-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.qrcode-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+}
+
+.qrcode-span {
+    grid-column: 1 / -1;
 }
 
 .qrcode-row {
@@ -248,56 +298,107 @@ export default {
     flex-direction: column;
     gap: 4px;
     flex: 1 1 0;
+    min-width: 0;
 }
 
+.qrcode-field > span {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-maxcontrast);
+}
+
+/* Controls */
 .qrcode-input {
     width: 100%;
     box-sizing: border-box;
-    padding: 8px;
-    border: 2px solid var(--color-border-dark);
-    border-radius: var(--border-radius);
+    min-height: var(--default-clickable-area, 36px);
+    padding: 7px 12px;
+    border: 2px solid var(--color-border-maxcontrast, var(--color-border-dark));
+    border-radius: var(--border-radius-element, var(--border-radius));
     background-color: var(--color-main-background);
     color: var(--color-main-text);
+    font-size: 14px;
+}
+
+.qrcode-input:hover {
+    border-color: var(--color-primary-element);
+}
+
+textarea.qrcode-input {
+    min-height: 70px;
+    resize: vertical;
 }
 
 .qrcode-color {
     width: 100%;
-    height: 36px;
-    padding: 2px;
-    border: 2px solid var(--color-border-dark);
-    border-radius: var(--border-radius);
+    height: var(--default-clickable-area, 36px);
+    padding: 4px;
+    border: 2px solid var(--color-border-maxcontrast, var(--color-border-dark));
+    border-radius: var(--border-radius-element, var(--border-radius));
     background-color: var(--color-main-background);
     cursor: pointer;
 }
 
-.qrcode-swatches {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+.qrcode-color:hover {
+    border-color: var(--color-primary-element);
 }
 
-.qrcode-swatch {
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 2px solid var(--color-border-dark);
-    border-radius: var(--border-radius);
+.qrcode-color::-webkit-color-swatch-wrapper { padding: 0; }
+.qrcode-color::-webkit-color-swatch { border: none; border-radius: 4px; }
+.qrcode-color::-moz-color-swatch { border: none; border-radius: 4px; }
+
+.qrcode-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--color-main-text);
+}
+
+.qrcode-checkbox input {
+    accent-color: var(--color-primary-element);
+    width: 16px;
+    height: 16px;
     cursor: pointer;
 }
 
-.qrcode-swatch:focus-visible {
-    outline: 2px solid var(--color-primary-element);
-    outline-offset: 2px;
+/* Colour preset swatches */
+.qrcode-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
+.qrcode-swatch {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid var(--color-border);
+    box-shadow: inset 0 0 0 2px var(--color-main-background);
+    cursor: pointer;
+}
+
+.qrcode-swatch:hover {
+    transform: scale(1.12);
+}
+
+.qrcode-swatch--selected {
+    border-color: var(--color-primary-element);
+    box-shadow: inset 0 0 0 2px var(--color-main-background), 0 0 0 1px var(--color-primary-element);
+}
+
+/* Actions */
 .qrcode-actions {
     display: flex;
     gap: 8px;
-    margin-top: 8px;
 }
 
 .qrcode-actions button {
-    padding: 8px 16px;
+    min-height: var(--default-clickable-area, 36px);
+    padding: 7px 18px;
+    font-weight: 600;
     border-radius: var(--border-radius-element, var(--border-radius-pill));
     border: 2px solid transparent;
     background-color: var(--color-background-dark);
@@ -305,9 +406,18 @@ export default {
     cursor: pointer;
 }
 
+.qrcode-actions button:not(.primary):hover:not(:disabled) {
+    background-color: var(--color-background-hover);
+    border-color: var(--color-border-maxcontrast, var(--color-border-dark));
+}
+
 .qrcode-actions button.primary {
     background-color: var(--color-primary-element);
     color: var(--color-primary-element-text);
+}
+
+.qrcode-actions button.primary:hover:not(:disabled) {
+    background-color: var(--color-primary-element-hover);
 }
 
 .qrcode-actions button:disabled {
@@ -315,36 +425,34 @@ export default {
     cursor: default;
 }
 
+/* Preview — bordered panel on the right, sticky, fluid */
 .qrcode-preview {
-    flex: 0 0 320px;
-    align-self: flex-start;
+    position: sticky;
+    top: 16px;
+    align-self: start;
     box-sizing: border-box;
     padding: 16px;
+    border: 1px solid var(--color-border);
     border-radius: var(--border-radius-large);
-    background-color: var(--color-background-hover);
+    background-color: var(--color-main-background);
 }
 
 .qrcode-stage {
-    width: 288px;
-    height: 288px;
+    width: 100%;
+    max-width: 380px;
+    aspect-ratio: 1 / 1;
     margin: 0 auto;
     display: flex;
     align-items: center;
     justify-content: center;
+    border-radius: var(--border-radius-large);
 }
 
-@media (max-width: 360px) {
-    .qrcode-preview {
-        flex-basis: 100%;
-    }
-    .qrcode-stage {
-        width: 100%;
-        height: auto;
-        aspect-ratio: 1 / 1;
-    }
+.qrcode-stage--empty {
+    border: 2px dashed var(--color-border);
 }
 
-.qrcode-preview--checkered {
+.qrcode-stage--checkered {
     background-color: #fff;
     background-image:
         linear-gradient(45deg, #ccc 25%, transparent 25%),
@@ -363,18 +471,33 @@ export default {
     image-rendering: pixelated;
 }
 
+.qrcode-hint {
+    color: var(--color-text-maxcontrast);
+    font-size: 14px;
+    padding: 24px;
+    text-align: center;
+    line-height: 1.4;
+}
+
+/* Focus rings */
 .qrcode-input:focus-visible,
 .qrcode-color:focus-visible,
 .qrcode-actions button:focus-visible,
-.qrcode-radio input:focus-visible,
-.qrcode-checkbox input:focus-visible {
+.qrcode-swatch:focus-visible,
+.qrcode-checkbox input:focus-visible,
+.qrcode-section > summary:focus-visible {
     outline: 2px solid var(--color-primary-element);
     outline-offset: 2px;
 }
 
-.qrcode-hint {
-    color: var(--color-text-maxcontrast);
-    padding: 16px;
-    text-align: center;
+/* Responsive: stack, preview on top */
+@media (max-width: 640px) {
+    .qrcode-app {
+        grid-template-columns: 1fr;
+    }
+    .qrcode-preview {
+        position: static;
+        order: -1;
+    }
 }
 </style>
