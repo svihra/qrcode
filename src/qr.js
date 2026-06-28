@@ -37,6 +37,13 @@ export const ERROR_LEVELS = ['L', 'M', 'Q', 'H']
 
 export const TRANSPARENT = '#00000000'
 
+export const SHARE_TYPE_LINK = 3
+
+// Pick the first public link (share_type 3) out of an OCS shares list.
+export function firstPublicLink(shares = []) {
+    return shares.find((share) => Number(share.share_type) === SHARE_TYPE_LINK) ?? null
+}
+
 // Wi-Fi / MECARD style escaping: backslash-escape the reserved characters.
 function escapeWifi(value) {
     return String(value).replace(/([\\;,:"])/g, '\\$1')

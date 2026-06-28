@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OCA\QrCode\AppInfo;
 
+use OCA\Files\Event\LoadAdditionalScriptsEvent;
+use OCA\QrCode\Listener\LoadFilesScriptListener;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
@@ -17,6 +19,7 @@ class Application extends App implements IBootstrap {
     }
 
     public function register(IRegistrationContext $context): void {
+        $context->registerEventListener(LoadAdditionalScriptsEvent::class, LoadFilesScriptListener::class);
     }
 
     public function boot(IBootContext $context): void {
