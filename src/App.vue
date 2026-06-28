@@ -3,19 +3,27 @@
         <form class="qrcode-controls" @submit.prevent>
             <h2>{{ t('qrcode', 'QR Code') }}</h2>
 
-            <fieldset class="qrcode-types">
-                <legend>{{ t('qrcode', 'Type') }}</legend>
-                <label v-for="type in contentTypes" :key="type.id" class="qrcode-radio">
-                    <input v-model="contentType" type="radio" name="content-type" :value="type.id">
-                    {{ type.label }}
-                </label>
-            </fieldset>
-
             <label class="qrcode-field">
-                <span>{{ contentType === 'url' ? t('qrcode', 'URL to encode') : t('qrcode', 'Text to encode') }}</span>
-                <input v-model="content" type="text" class="qrcode-input"
-                    :placeholder="contentType === 'url' ? 'https://example.com' : t('qrcode', 'Any text')">
+                <span>{{ t('qrcode', 'Type') }}</span>
+                <select v-model="contentType" class="qrcode-input">
+                    <option v-for="type in contentTypes" :key="type.id" :value="type.id">{{ t('qrcode', type.label) }}</option>
+                </select>
             </label>
+
+            <div v-for="field in currentType.fields" :key="field.key">
+                <label v-if="field.type === 'checkbox'" class="qrcode-checkbox">
+                    <input v-model="fields[field.key]" type="checkbox">
+                    {{ t('qrcode', field.label) }}
+                </label>
+                <label v-else class="qrcode-field">
+                    <span>{{ t('qrcode', field.label) }}</span>
+                    <textarea v-if="field.type === 'textarea'" v-model="fields[field.key]" class="qrcode-input" rows="3" />
+                    <select v-else-if="field.type === 'select'" v-model="fields[field.key]" class="qrcode-input">
+                        <option v-for="opt in field.options" :key="opt" :value="opt">{{ opt }}</option>
+                    </select>
+                    <input v-else v-model="fields[field.key]" :type="field.type" class="qrcode-input" :placeholder="field.placeholder || ''">
+                </label>
+            </div>
 
             <div class="qrcode-row">
                 <label class="qrcode-field">
@@ -82,7 +90,7 @@ export default {
             contentTypes: CONTENT_TYPES,
             sizes: [256, 512, 1024],
             contentType: 'url',
-            content: '',
+            fields: {},
             dark: '#000000',
             light: '#ffffff',
             transparent: true,
@@ -93,8 +101,11 @@ export default {
     },
 
     computed: {
+        currentType() {
+            return this.contentTypes.find((type) => type.id === this.contentType)
+        },
         payload() {
-            return encodePayload(this.contentType, { content: this.content })
+            return encodePayload(this.contentType, this.fields)
         },
         errorLevelOptions() {
             return [
@@ -116,6 +127,22 @@ export default {
     },
 
     watch: {
+        contentType: {
+            immediate: true,
+            handler(type) {
+                const current = this.contentTypes.find((entry) => entry.id === type)
+                current.fields.forEach((field) => {
+                    if (this.fields[field.key] != null) {
+                        return
+                    }
+                    if (field.type === 'select') {
+                        this.fields[field.key] = field.options[0]
+                    } else if (field.type === 'checkbox') {
+                        this.fields[field.key] = false
+                    }
+                })
+            },
+        },
         payload: 'render',
         options: { handler: 'render', deep: true },
     },

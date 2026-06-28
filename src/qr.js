@@ -1,21 +1,121 @@
 // Pure helpers: no DOM, no qrcode import — node-testable.
 
+// Each type declares the fields its form shows; encodePayload turns them into the string to encode.
 export const CONTENT_TYPES = [
-    { id: 'url', label: 'URL' },
-    { id: 'text', label: 'Text' },
+    { id: 'url', label: 'URL', fields: [{ key: 'url', label: 'URL', type: 'url', placeholder: 'https://example.com' }] },
+    { id: 'text', label: 'Text', fields: [{ key: 'text', label: 'Text', type: 'textarea' }] },
+    { id: 'email', label: 'Email', fields: [
+        { key: 'email', label: 'Address', type: 'email' },
+        { key: 'subject', label: 'Subject', type: 'text' },
+        { key: 'body', label: 'Body', type: 'textarea' },
+    ] },
+    { id: 'sms', label: 'SMS', fields: [
+        { key: 'phone', label: 'Phone number', type: 'tel' },
+        { key: 'message', label: 'Message', type: 'textarea' },
+    ] },
+    { id: 'geo', label: 'Location', fields: [
+        { key: 'lat', label: 'Latitude', type: 'number' },
+        { key: 'lng', label: 'Longitude', type: 'number' },
+    ] },
+    { id: 'wifi', label: 'Wi-Fi', fields: [
+        { key: 'ssid', label: 'Network name (SSID)', type: 'text' },
+        { key: 'password', label: 'Password', type: 'text' },
+        { key: 'encryption', label: 'Security', type: 'select', options: ['WPA', 'WEP', 'nopass'] },
+        { key: 'hidden', label: 'Hidden network', type: 'checkbox' },
+    ] },
+    { id: 'vcard', label: 'Contact', fields: [
+        { key: 'firstName', label: 'First name', type: 'text' },
+        { key: 'lastName', label: 'Last name', type: 'text' },
+        { key: 'org', label: 'Organisation', type: 'text' },
+        { key: 'phone', label: 'Phone number', type: 'tel' },
+        { key: 'email', label: 'Email', type: 'email' },
+        { key: 'url', label: 'Website', type: 'url' },
+    ] },
 ]
 
 export const ERROR_LEVELS = ['L', 'M', 'Q', 'H']
 
 export const TRANSPARENT = '#00000000'
 
-// Build the string to encode from the chosen type and its fields.
+// Wi-Fi / MECARD style escaping: backslash-escape the reserved characters.
+function escapeWifi(value) {
+    return String(value).replace(/([\\;,:"])/g, '\\$1')
+}
+
+function trimmed(value) {
+    return (value ?? '').toString().trim()
+}
+
 export function encodePayload(type, fields = {}) {
-    const content = fields.content ?? ''
-    if (type === 'url') {
-        return content.trim()
+    switch (type) {
+    case 'url':
+        return trimmed(fields.url)
+    case 'text':
+        return fields.text ?? ''
+    case 'email': {
+        const to = trimmed(fields.email)
+        if (!to) {
+            return ''
+        }
+        const query = []
+        if (fields.subject) {
+            query.push('subject=' + encodeURIComponent(fields.subject))
+        }
+        if (fields.body) {
+            query.push('body=' + encodeURIComponent(fields.body))
+        }
+        return 'mailto:' + to + (query.length ? '?' + query.join('&') : '')
     }
-    return content
+    case 'sms': {
+        const number = trimmed(fields.phone)
+        if (!number) {
+            return ''
+        }
+        return 'SMSTO:' + number + (fields.message ? ':' + fields.message : '')
+    }
+    case 'geo': {
+        const lat = trimmed(fields.lat)
+        const lng = trimmed(fields.lng)
+        if (!lat || !lng) {
+            return ''
+        }
+        return `geo:${lat},${lng}`
+    }
+    case 'wifi': {
+        const ssid = trimmed(fields.ssid)
+        if (!ssid) {
+            return ''
+        }
+        const encryption = fields.encryption || 'WPA'
+        const hidden = fields.hidden ? 'H:true;' : ''
+        return `WIFI:T:${encryption};S:${escapeWifi(ssid)};P:${escapeWifi(fields.password ?? '')};${hidden};`
+    }
+    case 'vcard': {
+        const fullName = [fields.firstName, fields.lastName].filter(Boolean).join(' ')
+        if (!fullName && !fields.org) {
+            return ''
+        }
+        const lines = ['BEGIN:VCARD', 'VERSION:3.0']
+        lines.push(`N:${fields.lastName || ''};${fields.firstName || ''}`)
+        lines.push(`FN:${fullName || fields.org}`)
+        if (fields.org) {
+            lines.push('ORG:' + fields.org)
+        }
+        if (fields.phone) {
+            lines.push('TEL:' + fields.phone)
+        }
+        if (fields.email) {
+            lines.push('EMAIL:' + fields.email)
+        }
+        if (fields.url) {
+            lines.push('URL:' + fields.url)
+        }
+        lines.push('END:VCARD')
+        return lines.join('\n')
+    }
+    default:
+        return ''
+    }
 }
 
 // Map UI state to the option object the `qrcode` lib expects.
