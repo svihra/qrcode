@@ -59,9 +59,11 @@
         </form>
 
         <div class="qrcode-preview" :class="{ 'qrcode-preview--checkered': transparent }">
-            <canvas v-show="payload && !error" ref="canvas" class="qrcode-canvas" :aria-label="t('qrcode', 'QR code preview')" />
-            <p v-if="!payload" class="qrcode-hint">{{ t('qrcode', 'Enter content to generate a QR code.') }}</p>
-            <p v-else-if="error" class="qrcode-hint">{{ error }}</p>
+            <div class="qrcode-stage">
+                <canvas v-show="payload && !error" ref="canvas" class="qrcode-canvas" :aria-label="t('qrcode', 'QR code preview')" />
+                <p v-if="!payload" class="qrcode-hint" aria-live="polite">{{ t('qrcode', 'Enter content to generate a QR code.') }}</p>
+                <p v-else-if="error" class="qrcode-hint" aria-live="polite">{{ error }}</p>
+            </div>
         </div>
     </main>
 </template>
@@ -250,17 +252,32 @@ export default {
 }
 
 .qrcode-preview {
-    flex: 1 1 300px;
-    min-width: 0;
+    flex: 0 0 320px;
     align-self: flex-start;
+    box-sizing: border-box;
+    padding: 16px;
+    border-radius: var(--border-radius-large);
+    background-color: var(--color-background-hover);
+}
+
+.qrcode-stage {
+    width: 288px;
+    height: 288px;
+    margin: 0 auto;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-sizing: border-box;
-    padding: 16px;
-    min-height: 320px;
-    border-radius: var(--border-radius-large);
-    background-color: var(--color-background-hover);
+}
+
+@media (max-width: 360px) {
+    .qrcode-preview {
+        flex-basis: 100%;
+    }
+    .qrcode-stage {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1 / 1;
+    }
 }
 
 .qrcode-preview--checkered {
@@ -276,9 +293,19 @@ export default {
 
 .qrcode-canvas {
     display: block;
-    width: 100%;
-    max-width: 288px;
-    height: auto;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.qrcode-input:focus-visible,
+.qrcode-color:focus-visible,
+.qrcode-actions button:focus-visible,
+.qrcode-radio input:focus-visible,
+.qrcode-checkbox input:focus-visible {
+    outline: 2px solid var(--color-primary-element);
+    outline-offset: 2px;
 }
 
 .qrcode-hint {
