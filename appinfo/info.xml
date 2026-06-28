@@ -18,7 +18,7 @@ QR codes are rendered entirely in your browser; nothing is sent to an external s
     <namespace>QrCode</namespace>
     <category>tools</category>
     <dependencies>
-        <nextcloud min-version="30" max-version="30"/>
+        <nextcloud min-version="30" max-version="33"/>
     </dependencies>
     <settings>
         <personal>OCA\QrCode\Settings\Personal</personal>

@@ -1,0 +1,72 @@
+name: Release to Nextcloud App Store
+
+on:
+    push:
+        tags:
+            - 'v*'
+
+permissions:
+    contents: write
+
+jobs:
+    release:
+        runs-on: ubuntu-latest
+        env:
+            APP_ID: qrcode
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Set up Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Build frontend
+              run: npm run build
+
+            - name: Verify tag matches info.xml version
+              run: |
+                  tag="${GITHUB_REF_NAME#v}"
+                  xml_version="$(grep -oPm1 '(?<=<version>)[^<]+' appinfo/info.xml)"
+                  if [ "$tag" != "$xml_version" ]; then
+                      echo "Tag '$tag' does not match info.xml version '$xml_version'" >&2
+                      exit 1
+                  fi
+
+            - name: Assemble runtime tarball
+              run: |
+                  mkdir -p "build/$APP_ID"
+                  cp -r appinfo lib templates img js composer.json "build/$APP_ID/"
+                  find "build/$APP_ID/js" -name '*.map' -delete
+                  tar -czf "$APP_ID.tar.gz" -C build "$APP_ID"
+
+            - name: Sign tarball
+              env:
+                  APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+              run: |
+                  key="$RUNNER_TEMP/signing.key"
+                  umask 077
+                  printf '%s' "$APP_PRIVATE_KEY" > "$key"
+                  signature="$(openssl dgst -sha512 -sign "$key" "$APP_ID.tar.gz" | openssl base64 -A)"
+                  rm -f "$key"
+                  echo "SIGNATURE=$signature" >> "$GITHUB_ENV"
+
+            - name: Publish GitHub release with tarball
+              uses: softprops/action-gh-release@v2
+              with:
+                  files: ${{ env.APP_ID }}.tar.gz
+
+            - name: Publish to Nextcloud App Store
+              env:
+                  APP_STORE_TOKEN: ${{ secrets.APP_STORE_TOKEN }}
+              run: |
+                  download="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${APP_ID}.tar.gz"
+                  curl -fsS -X POST https://apps.nextcloud.com/api/v1/apps/releases \
+                      -H "Authorization: Token ${APP_STORE_TOKEN}" \
+                      -H "Content-Type: application/json" \
+                      -d "{\"download\": \"${download}\", \"signature\": \"${SIGNATURE}\"}"
