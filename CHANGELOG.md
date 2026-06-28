@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.1] - 2026-06-28
+
+### Changed
+
+- Responsive grid layout: controls beside a sticky, fluid QR output panel; collapses to a single column on narrow screens. Controls grouped into Content / Appearance (collapsed by default) / Output cards. Polished native controls and preset swatches.
+
 ## [0.1.0] - 2026-06-28
 
 ### Added
