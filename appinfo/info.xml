@@ -20,6 +20,10 @@ QR codes are rendered entirely in your browser; nothing is sent to an external s
     <dependencies>
         <nextcloud min-version="30" max-version="30"/>
     </dependencies>
+    <settings>
+        <personal>OCA\QrCode\Settings\Personal</personal>
+        <personal-section>OCA\QrCode\Settings\PersonalSection</personal-section>
+    </settings>
     <navigations>
         <navigation>
             <name>QR Code</name>

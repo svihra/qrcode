@@ -36,6 +36,17 @@
                 </label>
             </div>
 
+            <div v-if="presets.length" class="qrcode-swatches" role="group" :aria-label="t('qrcode', 'Colour presets')">
+                <button v-for="(preset, index) in presets"
+                    :key="index"
+                    type="button"
+                    class="qrcode-swatch"
+                    :style="{ backgroundColor: preset.color }"
+                    :title="preset.name"
+                    :aria-label="t('qrcode', 'Apply preset {name}', { name: preset.name })"
+                    @click="applyPreset(preset)" />
+            </div>
+
             <label class="qrcode-checkbox">
                 <input v-model="transparent" type="checkbox">
                 {{ t('qrcode', 'Transparent background') }}
@@ -78,6 +89,7 @@
 
 <script>
 import QRCode from 'qrcode'
+import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
 
 import { CONTENT_TYPES, encodePayload, qrOptions } from './qr.js'
@@ -97,6 +109,7 @@ export default {
             errorLevel: 'M',
             size: 512,
             error: '',
+            presets: loadState('qrcode', 'presets', []),
         }
     },
 
@@ -149,6 +162,10 @@ export default {
 
     methods: {
         t,
+
+        applyPreset(preset) {
+            this.dark = preset.color
+        },
 
         async render() {
             this.error = ''
@@ -251,6 +268,26 @@ export default {
     border-radius: var(--border-radius);
     background-color: var(--color-main-background);
     cursor: pointer;
+}
+
+.qrcode-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.qrcode-swatch {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 2px solid var(--color-border-dark);
+    border-radius: var(--border-radius);
+    cursor: pointer;
+}
+
+.qrcode-swatch:focus-visible {
+    outline: 2px solid var(--color-primary-element);
+    outline-offset: 2px;
 }
 
 .qrcode-actions {
