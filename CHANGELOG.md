@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.2] - 2026-06-28
+
+### Fixed
+
+- Generator page rendered unstyled: scoped CSS was bundled into the wrong entry once a second entry was added. Switched to per-entry CSS injection (`relativeCSSInjection`).
+- App now fills the content area width so the responsive grid lays out side-by-side instead of cramping into a narrow column.
+
 ## [0.1.1] - 2026-06-28
 
 ### Changed

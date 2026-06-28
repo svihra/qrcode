@@ -6,5 +6,5 @@ export default createAppConfig({
     settings: resolve(join('src', 'settings.js')),
     files: resolve(join('src', 'files.js')),
 }, {
-    inlineCSS: true,
+    inlineCSS: { relativeCSSInjection: true },
 })
