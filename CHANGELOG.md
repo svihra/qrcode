@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.1] - 2026-06-29
+
+### Removed
+
+- The Files row "Show QR code" action. It duplicated Nextcloud core's built-in share-link QR and is superseded by the richer QR section in the sharing sidebar.
+
 ## [0.2.0] - 2026-06-29
 
 ### Added
