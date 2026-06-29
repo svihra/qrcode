@@ -44,6 +44,11 @@ export function firstPublicLink(shares = []) {
     return shares.find((share) => Number(share.share_type) === SHARE_TYPE_LINK) ?? null
 }
 
+// All public links (share_type 3) from an OCS shares list, in order.
+export function publicLinks(shares = []) {
+    return shares.filter((share) => Number(share.share_type) === SHARE_TYPE_LINK)
+}
+
 // Wi-Fi / MECARD style escaping: backslash-escape the reserved characters.
 function escapeWifi(value) {
     return String(value).replace(/([\\;,:"])/g, '\\$1')

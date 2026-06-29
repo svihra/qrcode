@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.3.0] - 2026-06-29
+
+### Changed
+
+- The sidebar QR panel no longer creates public links. Creating a share from the QR panel could expose a file publicly without it appearing in the share list. The panel is now read-only: it lists the file's existing public links and lets you choose which one to encode. Create links in the normal Share link section.
+
+### Added
+
+- When a file has more than one public link, a selector lets you choose which link the QR encodes.
+
 ## [0.2.2] - 2026-06-29
 
 ### Fixed

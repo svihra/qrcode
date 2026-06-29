@@ -17,7 +17,7 @@ import { translate as t } from '@nextcloud/l10n'
 
 import { qrOptions } from './qr.js'
 import { fetchPresets } from './presets.js'
-import { createPublicLink, fetchPublicLink } from './share.js'
+import { fetchPublicLinks } from './share.js'
 import { notifyError, notifySuccess, pickDirectory, sanitizeFilename, uploadToFiles } from './upload.js'
 
 import './sharing.css'
@@ -54,7 +54,8 @@ function buildSection(el, fileInfo) {
     const state = {
         linkType: 'internal',
         url: internalLink(fileInfo),
-        publicLink: null,
+        publicLinks: [],
+        publicIndex: 0,
         publicChecked: false,
         foreground: DEFAULT_FOREGROUND,
         options() {
@@ -79,6 +80,11 @@ function buildSection(el, fileInfo) {
         button.setAttribute('role', 'radio')
         toggle.appendChild(button)
     }
+
+    // Selector shown when the file has more than one public link.
+    const linkSelect = element('select', 'qrcode-sidebar-input')
+    linkSelect.setAttribute('aria-label', t(APP_ID, 'Choose which public link'))
+    linkSelect.style.display = 'none'
 
     const canvas = element('canvas', 'qrcode-sidebar-canvas')
     canvas.setAttribute('aria-label', t(APP_ID, 'QR code preview'))
@@ -118,6 +124,7 @@ function buildSection(el, fileInfo) {
     actions.appendChild(saveButton)
 
     root.appendChild(toggle)
+    root.appendChild(linkSelect)
     root.appendChild(canvas)
     root.appendChild(status)
     root.appendChild(colourRow)
@@ -150,55 +157,47 @@ function buildSection(el, fileInfo) {
         }
     }
 
-    function showCreatePublicLink() {
-        root.querySelector('.qrcode-sidebar-create')?.remove()
-        setStatus(t(APP_ID, 'No public link yet.'))
-        const create = element('button', 'qrcode-sidebar-create', t(APP_ID, 'Create public link'))
-        create.type = 'button'
-        create.addEventListener('click', async () => {
-            create.disabled = true
-            setStatus(t(APP_ID, 'Creating public link…'))
-            try {
-                const created = await createPublicLink(filePath(fileInfo))
-                state.publicLink = created?.url ?? null
-                if (state.publicLink) {
-                    create.remove()
-                    selectPublic()
-                } else {
-                    setStatus(t(APP_ID, 'The public link returned no URL.'))
-                }
-            } catch (e) {
-                create.disabled = false
-                setStatus(t(APP_ID, 'Could not create a public link: {message}', { message: e.message }))
-            }
+    function populateLinkSelect() {
+        linkSelect.innerHTML = ''
+        state.publicLinks.forEach((share, index) => {
+            const option = element('option', null, share.label || t(APP_ID, 'Link {n}', { n: index + 1 }))
+            option.value = String(index)
+            linkSelect.appendChild(option)
         })
-        status.after(create)
+        if (state.publicIndex >= state.publicLinks.length) {
+            state.publicIndex = 0
+        }
+        linkSelect.value = String(state.publicIndex)
+        // Only worth showing a chooser when there is more than one link.
+        linkSelect.style.display = state.publicLinks.length > 1 ? '' : 'none'
     }
 
+    // Read-only: never creates a share (that would expose the file publicly
+    // without it appearing in the share list). Lists existing links to choose from.
     async function selectPublic() {
         state.linkType = 'public'
         reflectToggle()
-        root.querySelector('.qrcode-sidebar-create')?.remove()
         if (!state.publicChecked) {
-            setStatus(t(APP_ID, 'Looking for a public link…'))
+            setStatus(t(APP_ID, 'Looking for public links…'))
             try {
-                const existing = await fetchPublicLink(filePath(fileInfo))
-                state.publicLink = existing?.url ?? null
+                state.publicLinks = await fetchPublicLinks(filePath(fileInfo))
             } catch (e) {
-                setStatus(t(APP_ID, 'Could not load the public link: {message}', { message: e.message }))
+                setStatus(t(APP_ID, 'Could not load public links: {message}', { message: e.message }))
                 return
             }
             state.publicChecked = true
         }
-        if (state.publicLink) {
-            state.url = state.publicLink
-            setStatus('')
-            renderCanvas()
-        } else {
+        if (!state.publicLinks.length) {
             state.url = ''
             canvas.style.display = 'none'
-            showCreatePublicLink()
+            linkSelect.style.display = 'none'
+            setStatus(t(APP_ID, 'This file has no public link. Create one in the Share link section above, then reopen this panel.'))
+            return
         }
+        populateLinkSelect()
+        state.url = state.publicLinks[state.publicIndex].url
+        setStatus('')
+        renderCanvas()
     }
 
     function selectInternal() {
@@ -206,9 +205,18 @@ function buildSection(el, fileInfo) {
         state.url = internalLink(fileInfo)
         reflectToggle()
         setStatus('')
-        root.querySelector('.qrcode-sidebar-create')?.remove()
+        linkSelect.style.display = 'none'
         renderCanvas()
     }
+
+    linkSelect.addEventListener('change', () => {
+        state.publicIndex = Number(linkSelect.value) || 0
+        const chosen = state.publicLinks[state.publicIndex]
+        if (chosen) {
+            state.url = chosen.url
+            renderCanvas()
+        }
+    })
 
     internalButton.addEventListener('click', selectInternal)
     publicButton.addEventListener('click', selectPublic)
