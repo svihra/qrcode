@@ -1,0 +1,50 @@
+// Save a generated QR image into the user's Files via WebDAV.
+// Folder picking and toasts use Nextcloud's runtime globals (OC.dialogs,
+// OC.Notification) rather than @nextcloud/dialogs, which peers on a Vue
+// version incompatible with this app — same plain-DOM stance as modal.js.
+
+import axios from '@nextcloud/axios'
+import { getCurrentUser } from '@nextcloud/auth'
+import { generateRemoteUrl } from '@nextcloud/router'
+import { translate as t } from '@nextcloud/l10n'
+
+const APP_ID = 'qrcode'
+const DIRECTORY_MIME = 'httpd/unix-directory'
+
+// Join a picked directory and a filename into a single rooted path.
+// The picker returns '/' for the Files root and '/Sub/Dir' for nested folders.
+function remotePath(directory, filename) {
+    const base = directory === '/' ? '' : directory.replace(/\/+$/, '')
+    return `${base}/${filename}`
+}
+
+// Open the Nextcloud folder picker; resolves with the chosen directory path,
+// or null when the user cancels.
+export function pickDirectory() {
+    return new Promise((resolve) => {
+        OC.dialogs.filepicker(
+            t(APP_ID, 'Choose a folder to save the QR code'),
+            (chosenPath) => resolve(chosenPath ?? null),
+            false,
+            DIRECTORY_MIME,
+            true,
+            OC.dialogs.FILEPICKER_TYPE_CHOOSE,
+        )
+    })
+}
+
+// PUT the blob into the user's Files. Throws on HTTP error so the caller can
+// surface a toast. The session requesttoken rides along on @nextcloud/axios.
+export async function uploadToFiles(directory, filename, blob, mimeType) {
+    const { uid } = getCurrentUser()
+    const url = generateRemoteUrl(`dav/files/${uid}`) + encodeURI(remotePath(directory, filename))
+    await axios.put(url, blob, { headers: { 'Content-Type': mimeType } })
+}
+
+export function notifySuccess(message) {
+    OC.Notification.showTemporary(message)
+}
+
+export function notifyError(message) {
+    OC.Notification.showTemporary(message, { type: 'error' })
+}

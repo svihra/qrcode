@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.4] - 2026-06-29
+
+### Added
+
+- "Save to Files…" button stores the generated QR code (PNG or SVG) into a folder of your choice, picked with the Nextcloud folder picker and uploaded via WebDAV.
+
+### Changed
+
+- Download PNG and Download SVG always sit side by side at equal width instead of wrapping.
+
 ## [0.1.3] - 2026-06-29
 
 ### Changed

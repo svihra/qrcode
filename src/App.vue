@@ -92,14 +92,61 @@
                 <p v-else-if="error" class="qrcode-hint" aria-live="polite">{{ error }}</p>
             </div>
             <div class="qrcode-actions">
-                <button type="button" class="primary" :disabled="!payload" @click="downloadPng">
-                    {{ t('qrcode', 'Download PNG') }}
-                </button>
-                <button type="button" :disabled="!payload" @click="downloadSvg">
-                    {{ t('qrcode', 'Download SVG') }}
+                <div class="qrcode-actions-row">
+                    <button type="button" class="primary" :disabled="!payload" @click="downloadPng">
+                        {{ t('qrcode', 'Download PNG') }}
+                    </button>
+                    <button type="button" :disabled="!payload" @click="downloadSvg">
+                        {{ t('qrcode', 'Download SVG') }}
+                    </button>
+                </div>
+                <button type="button"
+                    class="qrcode-save"
+                    :disabled="!payload"
+                    :aria-label="t('qrcode', 'Save the QR code to your Files')"
+                    @click="openSaveDialog">
+                    {{ t('qrcode', 'Save to Files…') }}
                 </button>
             </div>
         </aside>
+
+        <div v-if="saveDialogOpen"
+            class="qrcode-modal-overlay"
+            @click.self="closeSaveDialog">
+            <div ref="saveDialog"
+                class="qrcode-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="qrcode-save-title"
+                tabindex="-1"
+                @keydown.esc="closeSaveDialog">
+                <div class="qrcode-modal-header">
+                    <h2 id="qrcode-save-title" class="qrcode-modal-title">{{ t('qrcode', 'Save to Files') }}</h2>
+                    <button type="button"
+                        class="qrcode-modal-close"
+                        :aria-label="t('qrcode', 'Close')"
+                        @click="closeSaveDialog">×</button>
+                </div>
+                <div class="qrcode-modal-body">
+                    <p class="qrcode-modal-message">{{ t('qrcode', 'Choose a format, then pick a destination folder.') }}</p>
+                    <div class="qrcode-actions-row">
+                        <button type="button"
+                            class="primary"
+                            :disabled="saving"
+                            :aria-label="t('qrcode', 'Save as PNG')"
+                            @click="saveAs('png')">
+                            {{ t('qrcode', 'PNG') }}
+                        </button>
+                        <button type="button"
+                            :disabled="saving"
+                            :aria-label="t('qrcode', 'Save as SVG')"
+                            @click="saveAs('svg')">
+                            {{ t('qrcode', 'SVG') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </main>
 </template>
 
@@ -109,6 +156,7 @@ import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
 
 import { CONTENT_TYPES, encodePayload, qrOptions } from './qr.js'
+import { notifyError, notifySuccess, pickDirectory, uploadToFiles } from './upload.js'
 
 export default {
     name: 'App',
@@ -126,6 +174,8 @@ export default {
             size: 512,
             error: '',
             presets: loadState('qrcode', 'presets', []),
+            saveDialogOpen: false,
+            saving: false,
         }
     },
 
@@ -204,13 +254,51 @@ export default {
             URL.revokeObjectURL(url)
         },
 
-        downloadPng() {
-            this.$refs.canvas.toBlob((blob) => this.triggerDownload(blob, 'qrcode.png'), 'image/png')
+        pngBlob() {
+            return new Promise((resolve) => this.$refs.canvas.toBlob(resolve, 'image/png'))
+        },
+
+        async svgBlob() {
+            const svg = await QRCode.toString(this.payload, { ...this.options, type: 'svg' })
+            return new Blob([svg], { type: 'image/svg+xml' })
+        },
+
+        async downloadPng() {
+            this.triggerDownload(await this.pngBlob(), 'qrcode.png')
         },
 
         async downloadSvg() {
-            const svg = await QRCode.toString(this.payload, { ...this.options, type: 'svg' })
-            this.triggerDownload(new Blob([svg], { type: 'image/svg+xml' }), 'qrcode.svg')
+            this.triggerDownload(await this.svgBlob(), 'qrcode.svg')
+        },
+
+        openSaveDialog() {
+            this.saveDialogOpen = true
+            this.$nextTick(() => this.$refs.saveDialog?.focus())
+        },
+
+        closeSaveDialog() {
+            this.saveDialogOpen = false
+        },
+
+        async saveAs(format) {
+            const directory = await pickDirectory()
+            if (directory === null) {
+                return
+            }
+            this.saving = true
+            try {
+                const isPng = format === 'png'
+                const blob = isPng ? await this.pngBlob() : await this.svgBlob()
+                const filename = isPng ? 'qrcode.png' : 'qrcode.svg'
+                const mimeType = isPng ? 'image/png' : 'image/svg+xml'
+                await uploadToFiles(directory, filename, blob, mimeType)
+                notifySuccess(t('qrcode', 'Saved {filename} to your Files.', { filename }))
+                this.closeSaveDialog()
+            } catch (e) {
+                notifyError(t('qrcode', 'Could not save the QR code: {message}', { message: e.message }))
+            } finally {
+                this.saving = false
+            }
         },
     },
 }
@@ -392,12 +480,27 @@ textarea.qrcode-input {
 /* Actions */
 .qrcode-actions {
     display: flex;
+    flex-direction: column;
     gap: 8px;
-    justify-content: center;
-    flex-wrap: wrap;
 }
 
-.qrcode-actions button {
+.qrcode-actions-row {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+}
+
+.qrcode-actions-row button {
+    flex: 1;
+    min-width: 0;
+}
+
+.qrcode-save {
+    width: 100%;
+}
+
+.qrcode-actions button,
+.qrcode-modal-body button {
     min-height: var(--default-clickable-area, 36px);
     padding: 7px 18px;
     font-weight: 600;
@@ -408,23 +511,97 @@ textarea.qrcode-input {
     cursor: pointer;
 }
 
-.qrcode-actions button:not(.primary):hover:not(:disabled) {
+.qrcode-actions button:not(.primary):hover:not(:disabled),
+.qrcode-modal-body button:not(.primary):hover:not(:disabled) {
     background-color: var(--color-background-hover);
     border-color: var(--color-border-maxcontrast, var(--color-border-dark));
 }
 
-.qrcode-actions button.primary {
+.qrcode-actions button.primary,
+.qrcode-modal-body button.primary {
     background-color: var(--color-primary-element);
     color: var(--color-primary-element-text);
 }
 
-.qrcode-actions button.primary:hover:not(:disabled) {
+.qrcode-actions button.primary:hover:not(:disabled),
+.qrcode-modal-body button.primary:hover:not(:disabled) {
     background-color: var(--color-primary-element-hover);
 }
 
-.qrcode-actions button:disabled {
+.qrcode-actions button:disabled,
+.qrcode-modal-body button:disabled {
     opacity: .5;
     cursor: default;
+}
+
+/* Save-to-Files format modal */
+.qrcode-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background-color: rgba(0, 0, 0, .4);
+}
+
+.qrcode-modal {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 360px;
+    padding: 16px;
+    border-radius: var(--border-radius-large);
+    background-color: var(--color-main-background);
+    color: var(--color-main-text);
+    box-shadow: 0 0 30px var(--color-box-shadow, rgba(0, 0, 0, .3));
+}
+
+.qrcode-modal:focus-visible {
+    outline: 2px solid var(--color-primary-element);
+    outline-offset: 2px;
+}
+
+.qrcode-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.qrcode-modal-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.qrcode-modal-close {
+    min-width: var(--default-clickable-area, 36px);
+    min-height: var(--default-clickable-area, 36px);
+    padding: 0;
+    font-size: 20px;
+    line-height: 1;
+    border: none;
+    border-radius: var(--border-radius-element, var(--border-radius));
+    background-color: transparent;
+    color: var(--color-main-text);
+    cursor: pointer;
+}
+
+.qrcode-modal-close:hover {
+    background-color: var(--color-background-hover);
+}
+
+.qrcode-modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.qrcode-modal-message {
+    margin: 0;
+    font-size: 14px;
+    color: var(--color-text-maxcontrast);
 }
 
 /* Preview — bordered panel on the right, sticky, fluid */
@@ -488,6 +665,7 @@ textarea.qrcode-input {
 .qrcode-input:focus-visible,
 .qrcode-color:focus-visible,
 .qrcode-actions button:focus-visible,
+.qrcode-modal button:focus-visible,
 .qrcode-swatch:focus-visible,
 .qrcode-checkbox input:focus-visible,
 .qrcode-section > summary:focus-visible {
