@@ -41,6 +41,13 @@ function internalLink(fileInfo) {
     return window.location.origin + generateUrl('/f/{id}', { id: fileInfo.id })
 }
 
+// fileInfo.path is the containing directory ('/' for root); join with the name
+// to get the real file path the OCS shares API expects.
+function filePath(fileInfo) {
+    const dir = (fileInfo.path || '').replace(/\/+$/, '')
+    return fileInfo.name ? `${dir}/${fileInfo.name}` : (fileInfo.path || '/')
+}
+
 // One section instance per file. Holds the chosen link, colour and presets and
 // re-renders the canvas on change. All UI is plain DOM styled with NC variables.
 function buildSection(el, fileInfo) {
@@ -144,6 +151,7 @@ function buildSection(el, fileInfo) {
     }
 
     function showCreatePublicLink() {
+        root.querySelector('.qrcode-sidebar-create')?.remove()
         setStatus(t(APP_ID, 'No public link yet.'))
         const create = element('button', 'qrcode-sidebar-create', t(APP_ID, 'Create public link'))
         create.type = 'button'
@@ -151,7 +159,7 @@ function buildSection(el, fileInfo) {
             create.disabled = true
             setStatus(t(APP_ID, 'Creating public link…'))
             try {
-                const created = await createPublicLink(fileInfo.path)
+                const created = await createPublicLink(filePath(fileInfo))
                 state.publicLink = created?.url ?? null
                 if (state.publicLink) {
                     create.remove()
@@ -170,10 +178,11 @@ function buildSection(el, fileInfo) {
     async function selectPublic() {
         state.linkType = 'public'
         reflectToggle()
+        root.querySelector('.qrcode-sidebar-create')?.remove()
         if (!state.publicChecked) {
             setStatus(t(APP_ID, 'Looking for a public link…'))
             try {
-                const existing = await fetchPublicLink(fileInfo.path)
+                const existing = await fetchPublicLink(filePath(fileInfo))
                 state.publicLink = existing?.url ?? null
             } catch (e) {
                 setStatus(t(APP_ID, 'Could not load the public link: {message}', { message: e.message }))

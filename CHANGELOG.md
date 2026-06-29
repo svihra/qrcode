@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.2] - 2026-06-29
+
+### Fixed
+
+- Sidebar "Public link" QR now resolves the file's existing public link (queried the parent directory before, so it never found one) and reuses it instead of offering to create a duplicate. The "Create public link" button no longer stacks on repeated clicks, and creating targets the file rather than the root folder.
+
 ## [0.2.1] - 2026-06-29
 
 ### Removed
