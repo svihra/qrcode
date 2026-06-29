@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.3] - 2026-06-29
+
+### Changed
+
+- Download buttons moved into the preview panel, directly under the QR code (stay reachable when the preview jumps to the top on narrow screens).
+- Title spans the full width so the controls and the QR preview align at the top when side-by-side.
+
 ## [0.1.2] - 2026-06-28
 
 ### Fixed

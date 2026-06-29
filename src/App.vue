@@ -1,8 +1,8 @@
 <template>
     <main class="qrcode-app">
-        <form class="qrcode-controls" @submit.prevent>
-            <h2>{{ t('qrcode', 'QR Code') }}</h2>
+        <h2 class="qrcode-title">{{ t('qrcode', 'QR Code') }}</h2>
 
+        <form class="qrcode-controls" @submit.prevent>
             <section class="qrcode-section">
                 <h3>{{ t('qrcode', 'Content') }}</h3>
                 <div class="qrcode-stack">
@@ -83,15 +83,6 @@
                     </div>
                 </div>
             </section>
-
-            <div class="qrcode-actions">
-                <button type="button" class="primary" :disabled="!payload" @click="downloadPng">
-                    {{ t('qrcode', 'Download PNG') }}
-                </button>
-                <button type="button" :disabled="!payload" @click="downloadSvg">
-                    {{ t('qrcode', 'Download SVG') }}
-                </button>
-            </div>
         </form>
 
         <aside class="qrcode-preview">
@@ -99,6 +90,14 @@
                 <canvas v-show="payload && !error" ref="canvas" class="qrcode-canvas" :aria-label="t('qrcode', 'QR code preview')" />
                 <p v-if="!payload" class="qrcode-hint" aria-live="polite">{{ t('qrcode', 'Enter content to generate a QR code.') }}</p>
                 <p v-else-if="error" class="qrcode-hint" aria-live="polite">{{ error }}</p>
+            </div>
+            <div class="qrcode-actions">
+                <button type="button" class="primary" :disabled="!payload" @click="downloadPng">
+                    {{ t('qrcode', 'Download PNG') }}
+                </button>
+                <button type="button" :disabled="!payload" @click="downloadSvg">
+                    {{ t('qrcode', 'Download SVG') }}
+                </button>
             </div>
         </aside>
     </main>
@@ -234,7 +233,8 @@ export default {
     min-width: 0;
 }
 
-.qrcode-controls h2 {
+.qrcode-title {
+    grid-column: 1 / -1;
     font-size: 20px;
     font-weight: 600;
     margin: 0;
@@ -393,6 +393,8 @@ textarea.qrcode-input {
 .qrcode-actions {
     display: flex;
     gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
 }
 
 .qrcode-actions button {
@@ -431,6 +433,9 @@ textarea.qrcode-input {
     top: 16px;
     align-self: start;
     box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
     padding: 16px;
     border: 1px solid var(--color-border);
     border-radius: var(--border-radius-large);
