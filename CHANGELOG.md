@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.5] - 2026-06-29
+
+### Changed
+
+- "Save to Files…" now opens a single dialog with filename, format, and destination folder fields instead of a separate format popup followed by the folder picker. Pick the destination with "Choose…" while the dialog stays open, then save.
+
 ## [0.1.4] - 2026-06-29
 
 ### Added

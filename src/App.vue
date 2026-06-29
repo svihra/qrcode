@@ -127,24 +127,50 @@
                         :aria-label="t('qrcode', 'Close')"
                         @click="closeSaveDialog">×</button>
                 </div>
-                <div class="qrcode-modal-body">
-                    <p class="qrcode-modal-message">{{ t('qrcode', 'Choose a format, then pick a destination folder.') }}</p>
-                    <div class="qrcode-actions-row">
-                        <button type="button"
-                            class="primary"
-                            :disabled="saving"
-                            :aria-label="t('qrcode', 'Save as PNG')"
-                            @click="saveAs('png')">
-                            {{ t('qrcode', 'PNG') }}
+                <form class="qrcode-modal-body" @submit.prevent="save">
+                    <label class="qrcode-field">
+                        <span>{{ t('qrcode', 'Filename') }}</span>
+                        <input ref="filenameInput"
+                            v-model="saveName"
+                            type="text"
+                            class="qrcode-input"
+                            :placeholder="t('qrcode', 'qrcode')">
+                    </label>
+
+                    <label class="qrcode-field">
+                        <span>{{ t('qrcode', 'Format') }}</span>
+                        <select v-model="saveFormat" class="qrcode-input">
+                            <option value="png">{{ t('qrcode', 'PNG') }}</option>
+                            <option value="svg">{{ t('qrcode', 'SVG') }}</option>
+                        </select>
+                    </label>
+
+                    <label class="qrcode-field">
+                        <span>{{ t('qrcode', 'Destination') }}</span>
+                        <div class="qrcode-row">
+                            <input v-model="saveDirectory"
+                                type="text"
+                                class="qrcode-input"
+                                readonly
+                                :aria-label="t('qrcode', 'Destination folder')">
+                            <button type="button"
+                                class="qrcode-choose"
+                                :disabled="saving"
+                                @click="chooseDestination">
+                                {{ t('qrcode', 'Choose…') }}
+                            </button>
+                        </div>
+                    </label>
+
+                    <div class="qrcode-modal-footer">
+                        <button type="button" :disabled="saving" @click="closeSaveDialog">
+                            {{ t('qrcode', 'Cancel') }}
                         </button>
-                        <button type="button"
-                            :disabled="saving"
-                            :aria-label="t('qrcode', 'Save as SVG')"
-                            @click="saveAs('svg')">
-                            {{ t('qrcode', 'SVG') }}
+                        <button type="submit" class="primary" :disabled="saving">
+                            {{ t('qrcode', 'Save') }}
                         </button>
                     </div>
-                </div>
+                </form>
             </div>
         </div>
     </main>
@@ -156,7 +182,7 @@ import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
 
 import { CONTENT_TYPES, encodePayload, qrOptions } from './qr.js'
-import { notifyError, notifySuccess, pickDirectory, uploadToFiles } from './upload.js'
+import { notifyError, notifySuccess, pickDirectory, sanitizeFilename, uploadToFiles } from './upload.js'
 
 export default {
     name: 'App',
@@ -176,6 +202,9 @@ export default {
             presets: loadState('qrcode', 'presets', []),
             saveDialogOpen: false,
             saving: false,
+            saveName: 'qrcode',
+            saveFormat: 'png',
+            saveDirectory: '/',
         }
     },
 
@@ -273,25 +302,36 @@ export default {
 
         openSaveDialog() {
             this.saveDialogOpen = true
-            this.$nextTick(() => this.$refs.saveDialog?.focus())
+            this.$nextTick(() => this.$refs.filenameInput?.focus())
         },
 
         closeSaveDialog() {
             this.saveDialogOpen = false
         },
 
-        async saveAs(format) {
+        async chooseDestination() {
             const directory = await pickDirectory()
-            if (directory === null) {
+            if (directory !== null) {
+                this.saveDirectory = directory
+            }
+        },
+
+        async save() {
+            const name = sanitizeFilename(this.saveName)
+            if (name === '') {
+                notifyError(t('qrcode', 'Please enter a filename.'))
+                this.$refs.filenameInput?.focus()
                 return
             }
             this.saving = true
             try {
-                const isPng = format === 'png'
-                const blob = isPng ? await this.pngBlob() : await this.svgBlob()
-                const filename = isPng ? 'qrcode.png' : 'qrcode.svg'
-                const mimeType = isPng ? 'image/png' : 'image/svg+xml'
-                await uploadToFiles(directory, filename, blob, mimeType)
+                const blob = this.saveFormat === 'png' ? await this.pngBlob() : await this.svgBlob()
+                const filename = await uploadToFiles({
+                    name,
+                    directory: this.saveDirectory,
+                    format: this.saveFormat,
+                    blob,
+                })
                 notifySuccess(t('qrcode', 'Saved {filename} to your Files.', { filename }))
                 this.closeSaveDialog()
             } catch (e) {
@@ -598,10 +638,23 @@ textarea.qrcode-input {
     gap: 12px;
 }
 
-.qrcode-modal-message {
-    margin: 0;
-    font-size: 14px;
-    color: var(--color-text-maxcontrast);
+.qrcode-modal-body .qrcode-row {
+    align-items: flex-end;
+}
+
+.qrcode-modal-body .qrcode-row .qrcode-input {
+    flex: 1;
+}
+
+.qrcode-choose {
+    flex: 0 0 auto;
+}
+
+.qrcode-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
 }
 
 /* Preview — bordered panel on the right, sticky, fluid */

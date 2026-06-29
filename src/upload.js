@@ -33,12 +33,27 @@ export function pickDirectory() {
     })
 }
 
-// PUT the blob into the user's Files. Throws on HTTP error so the caller can
-// surface a toast. The session requesttoken rides along on @nextcloud/axios.
-export async function uploadToFiles(directory, filename, blob, mimeType) {
+// Strip path separators and surrounding whitespace from a user-typed name.
+// Returns '' when nothing usable remains so the caller can reject it.
+export function sanitizeFilename(name) {
+    return (name ?? '').toString().replace(/[/\\]/g, '').trim()
+}
+
+const FORMATS = {
+    png: { extension: 'png', mimeType: 'image/png' },
+    svg: { extension: 'svg', mimeType: 'image/svg+xml' },
+}
+
+// PUT a QR blob into the user's Files under <directory>/<name>.<ext>.
+// Throws on HTTP error so the caller can surface a toast. The session
+// requesttoken rides along on @nextcloud/axios.
+export async function uploadToFiles({ name, directory, format, blob }) {
+    const { extension, mimeType } = FORMATS[format]
+    const filename = `${name}.${extension}`
     const { uid } = getCurrentUser()
     const url = generateRemoteUrl(`dav/files/${uid}`) + encodeURI(remotePath(directory, filename))
     await axios.put(url, blob, { headers: { 'Content-Type': mimeType } })
+    return filename
 }
 
 export function notifySuccess(message) {
