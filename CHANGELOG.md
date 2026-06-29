@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.0] - 2026-06-29
+
+### Added
+
+- "QR code" section in the Files sharing sidebar: generates a QR for the file's internal link (or its public link), with colour presets, a foreground colour picker, transparent background, PNG/SVG download, and Save to Files. This extends the sharing sidebar beyond the plain public-link QR that core offers.
+
 ## [0.1.5] - 2026-06-29
 
 ### Changed

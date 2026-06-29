@@ -19,5 +19,6 @@ class LoadFilesScriptListener implements IEventListener {
             return;
         }
         Util::addScript(Application::APP_ID, 'qrcode-files');
+        Util::addScript(Application::APP_ID, 'qrcode-sharing');
     }
 }

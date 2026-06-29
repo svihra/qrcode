@@ -1,0 +1,302 @@
+// Sharing-sidebar entry: adds a rich "QR code" section to the Files sharing
+// tab that core lacks — QR for the internal link (and optionally the public
+// link), with colour presets, transparency, PNG/SVG download and Save to Files.
+//
+// Mount contract (verified against NC30 files_sharing-files_sharing_tab.js):
+// the sidebar template renders
+//   <component :is="section($refs['section-'+i], fileInfo)" :file-info="fileInfo"/>
+// so registerSection(callback) is called with (el, fileInfo) and its return
+// value is bound to a Vue 2 <component :is>. The sharing tab is Vue 2; this app
+// is Vue 3, so we populate `el` with plain DOM and return an empty Vue 2
+// component. `:is` re-evaluates the callback on every re-render, so building is
+// guarded to run once per element.
+
+import QRCode from 'qrcode'
+import { generateUrl } from '@nextcloud/router'
+import { translate as t } from '@nextcloud/l10n'
+
+import { qrOptions } from './qr.js'
+import { fetchPresets } from './presets.js'
+import { createPublicLink, fetchPublicLink } from './share.js'
+import { notifyError, notifySuccess, pickDirectory, sanitizeFilename, uploadToFiles } from './upload.js'
+
+import './sharing.css'
+
+const APP_ID = 'qrcode'
+const DEFAULT_FOREGROUND = '#000000'
+const SIDEBAR_QR_SIZE = 200
+
+function element(tag, className, text) {
+    const node = document.createElement(tag)
+    if (className) {
+        node.className = className
+    }
+    if (text != null) {
+        node.textContent = text
+    }
+    return node
+}
+
+function internalLink(fileInfo) {
+    return window.location.origin + generateUrl('/f/{id}', { id: fileInfo.id })
+}
+
+// One section instance per file. Holds the chosen link, colour and presets and
+// re-renders the canvas on change. All UI is plain DOM styled with NC variables.
+function buildSection(el, fileInfo) {
+    const state = {
+        linkType: 'internal',
+        url: internalLink(fileInfo),
+        publicLink: null,
+        publicChecked: false,
+        foreground: DEFAULT_FOREGROUND,
+        options() {
+            return qrOptions({ dark: this.foreground, transparent: true, size: SIDEBAR_QR_SIZE })
+        },
+    }
+
+    const root = element('div', 'qrcode-sidebar')
+    root.setAttribute('role', 'group')
+    root.setAttribute('aria-label', t(APP_ID, 'QR code'))
+
+    root.appendChild(element('h5', 'qrcode-sidebar-title', t(APP_ID, 'QR code')))
+
+    // Link-type toggle
+    const toggle = element('div', 'qrcode-sidebar-toggle')
+    toggle.setAttribute('role', 'radiogroup')
+    toggle.setAttribute('aria-label', t(APP_ID, 'Link type'))
+    const internalButton = element('button', 'qrcode-sidebar-tab', t(APP_ID, 'Internal link'))
+    const publicButton = element('button', 'qrcode-sidebar-tab', t(APP_ID, 'Public link'))
+    for (const button of [internalButton, publicButton]) {
+        button.type = 'button'
+        button.setAttribute('role', 'radio')
+        toggle.appendChild(button)
+    }
+
+    const canvas = element('canvas', 'qrcode-sidebar-canvas')
+    canvas.setAttribute('aria-label', t(APP_ID, 'QR code preview'))
+
+    const status = element('p', 'qrcode-sidebar-status')
+    status.setAttribute('aria-live', 'polite')
+
+    // Foreground colour + preset swatches
+    const colourRow = element('div', 'qrcode-sidebar-colour')
+    const colourLabel = element('label', null, t(APP_ID, 'Colour'))
+    colourLabel.htmlFor = 'qrcode-sidebar-fg'
+    const colourInput = element('input', 'qrcode-sidebar-fg')
+    colourInput.id = 'qrcode-sidebar-fg'
+    colourInput.type = 'color'
+    colourInput.value = state.foreground
+    colourRow.appendChild(colourLabel)
+    colourRow.appendChild(colourInput)
+
+    const swatches = element('div', 'qrcode-sidebar-swatches')
+    swatches.setAttribute('role', 'group')
+    swatches.setAttribute('aria-label', t(APP_ID, 'Colour presets'))
+
+    // Action buttons
+    const actions = element('div', 'qrcode-sidebar-actions')
+    const downloadPng = element('button', 'primary', t(APP_ID, 'PNG'))
+    const downloadSvg = element('button', null, t(APP_ID, 'SVG'))
+    const saveButton = element('button', 'qrcode-sidebar-save', t(APP_ID, 'Save to Files…'))
+    for (const button of [downloadPng, downloadSvg, saveButton]) {
+        button.type = 'button'
+    }
+    downloadPng.setAttribute('aria-label', t(APP_ID, 'Download PNG'))
+    downloadSvg.setAttribute('aria-label', t(APP_ID, 'Download SVG'))
+    const downloadRow = element('div', 'qrcode-sidebar-row')
+    downloadRow.appendChild(downloadPng)
+    downloadRow.appendChild(downloadSvg)
+    actions.appendChild(downloadRow)
+    actions.appendChild(saveButton)
+
+    root.appendChild(toggle)
+    root.appendChild(canvas)
+    root.appendChild(status)
+    root.appendChild(colourRow)
+    root.appendChild(swatches)
+    root.appendChild(actions)
+    el.appendChild(root)
+
+    function setStatus(message) {
+        status.textContent = message ?? ''
+    }
+
+    function reflectToggle() {
+        const internalActive = state.linkType === 'internal'
+        internalButton.classList.toggle('qrcode-sidebar-tab--active', internalActive)
+        publicButton.classList.toggle('qrcode-sidebar-tab--active', !internalActive)
+        internalButton.setAttribute('aria-checked', String(internalActive))
+        publicButton.setAttribute('aria-checked', String(!internalActive))
+    }
+
+    async function renderCanvas() {
+        const hasUrl = Boolean(state.url)
+        canvas.style.display = hasUrl ? '' : 'none'
+        if (!hasUrl) {
+            return
+        }
+        try {
+            await QRCode.toCanvas(canvas, state.url, state.options())
+        } catch (e) {
+            setStatus(t(APP_ID, 'Could not generate a QR code: {message}', { message: e.message }))
+        }
+    }
+
+    function showCreatePublicLink() {
+        setStatus(t(APP_ID, 'No public link yet.'))
+        const create = element('button', 'qrcode-sidebar-create', t(APP_ID, 'Create public link'))
+        create.type = 'button'
+        create.addEventListener('click', async () => {
+            create.disabled = true
+            setStatus(t(APP_ID, 'Creating public link…'))
+            try {
+                const created = await createPublicLink(fileInfo.path)
+                state.publicLink = created?.url ?? null
+                if (state.publicLink) {
+                    create.remove()
+                    selectPublic()
+                } else {
+                    setStatus(t(APP_ID, 'The public link returned no URL.'))
+                }
+            } catch (e) {
+                create.disabled = false
+                setStatus(t(APP_ID, 'Could not create a public link: {message}', { message: e.message }))
+            }
+        })
+        status.after(create)
+    }
+
+    async function selectPublic() {
+        state.linkType = 'public'
+        reflectToggle()
+        if (!state.publicChecked) {
+            setStatus(t(APP_ID, 'Looking for a public link…'))
+            try {
+                const existing = await fetchPublicLink(fileInfo.path)
+                state.publicLink = existing?.url ?? null
+            } catch (e) {
+                setStatus(t(APP_ID, 'Could not load the public link: {message}', { message: e.message }))
+                return
+            }
+            state.publicChecked = true
+        }
+        if (state.publicLink) {
+            state.url = state.publicLink
+            setStatus('')
+            renderCanvas()
+        } else {
+            state.url = ''
+            canvas.style.display = 'none'
+            showCreatePublicLink()
+        }
+    }
+
+    function selectInternal() {
+        state.linkType = 'internal'
+        state.url = internalLink(fileInfo)
+        reflectToggle()
+        setStatus('')
+        root.querySelector('.qrcode-sidebar-create')?.remove()
+        renderCanvas()
+    }
+
+    internalButton.addEventListener('click', selectInternal)
+    publicButton.addEventListener('click', selectPublic)
+
+    colourInput.addEventListener('input', () => {
+        state.foreground = colourInput.value
+        swatches.querySelectorAll('.qrcode-sidebar-swatch').forEach((swatch) => {
+            swatch.classList.toggle('qrcode-sidebar-swatch--selected', swatch.dataset.color === state.foreground)
+        })
+        renderCanvas()
+    })
+
+    fetchPresets().then((presets) => {
+        for (const preset of presets ?? []) {
+            const swatch = element('button', 'qrcode-sidebar-swatch')
+            swatch.type = 'button'
+            swatch.dataset.color = preset.color
+            swatch.style.backgroundColor = preset.color
+            swatch.title = preset.name
+            swatch.setAttribute('aria-label', t(APP_ID, 'Apply preset {name}', { name: preset.name }))
+            swatch.addEventListener('click', () => {
+                state.foreground = preset.color
+                colourInput.value = preset.color
+                colourInput.dispatchEvent(new Event('input'))
+            })
+            swatches.appendChild(swatch)
+        }
+    }).catch(() => {})
+
+    function pngBlob() {
+        return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+    }
+
+    async function svgBlob() {
+        const svg = await QRCode.toString(state.url, { ...state.options(), type: 'svg' })
+        return new Blob([svg], { type: 'image/svg+xml' })
+    }
+
+    function triggerDownload(blob, filename) {
+        const objectUrl = URL.createObjectURL(blob)
+        const anchor = element('a')
+        anchor.href = objectUrl
+        anchor.download = filename
+        anchor.click()
+        URL.revokeObjectURL(objectUrl)
+    }
+
+    downloadPng.addEventListener('click', async () => {
+        if (state.url) {
+            triggerDownload(await pngBlob(), 'qrcode.png')
+        }
+    })
+
+    downloadSvg.addEventListener('click', async () => {
+        if (state.url) {
+            triggerDownload(await svgBlob(), 'qrcode.svg')
+        }
+    })
+
+    saveButton.addEventListener('click', async () => {
+        if (!state.url) {
+            return
+        }
+        const directory = await pickDirectory()
+        if (directory === null) {
+            return
+        }
+        const name = sanitizeFilename(fileInfo.name || 'qrcode')
+        try {
+            const blob = await pngBlob()
+            const filename = await uploadToFiles({ name, directory, format: 'png', blob })
+            notifySuccess(t(APP_ID, 'Saved {filename} to your Files.', { filename }))
+        } catch (e) {
+            notifyError(t(APP_ID, 'Could not save the QR code: {message}', { message: e.message }))
+        }
+    })
+
+    reflectToggle()
+    renderCanvas()
+}
+
+function registerQrSection() {
+    if (!window.OCA?.Sharing?.ShareTabSections) {
+        return
+    }
+    // The sidebar calls this with $refs['section-N'], which is undefined on the
+    // first render and a v-for ref array on later renders. Normalise to the
+    // single wrapper element and build the DOM into it once.
+    OCA.Sharing.ShareTabSections.registerSection((ref, fileInfo) => {
+        const el = Array.isArray(ref) ? ref[0] : ref
+        if (el?.dataset && !el.dataset.qrcodeMounted) {
+            el.dataset.qrcodeMounted = 'true'
+            buildSection(el, fileInfo)
+        }
+        // Empty Vue 2 component: the DOM above is already in `el`.
+        return { render: (h) => h() }
+    })
+}
+
+registerQrSection()
