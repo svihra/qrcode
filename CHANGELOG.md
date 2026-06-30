@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.3.4] - 2026-06-30
+
+### Fixed
+
+- vCard fields are now escaped: a name, organisation or other field containing `;`, `,` or a newline could previously corrupt the card or inject extra vCard properties.
+- The "Save to Files" path is encoded per segment, so filenames or folders containing `#`, `?`, `&` or `+` save to the correct location instead of a broken WebDAV URL.
+- Guarded an async race in the sidebar public-link lookup so a slow request can no longer overwrite a newer selection.
+
+### Changed
+
+- Declared `@nextcloud/auth` as a direct dependency (was only transitive) and dropped the now-unused `@nextcloud/files`. Added an `npm test` script and wired it into the release workflow before the build. Synced the npm package version with the app version.
+
 ## [0.3.3] - 2026-06-30
 
 ### Changed

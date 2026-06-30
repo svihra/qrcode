@@ -5,7 +5,7 @@ import QRCode from 'qrcode'
 import { encodePayload, qrOptions } from '../src/qr.js'
 
 const cases = [
-    ['url', { url: 'https://capads.fjfi.cvut.cz/assets/posters/2026/iworid/broulim_colorpix3-testing.pdf' }, { ec: 'M', transparent: true, dark: '#000000' }],
+    ['url', { url: 'https://example.com/poster.pdf' }, { ec: 'M', transparent: true, dark: '#000000' }],
     ['wifi', { ssid: 'CVUT-Net', password: 'secret;1', encryption: 'WPA' }, { ec: 'H', transparent: false, dark: '#0A79BF', light: '#ffffff' }],
     ['email', { email: 'peter@example.com', subject: 'Hi there' }, { ec: 'M', transparent: true, dark: '#D88E11' }],
     ['vcard', { firstName: 'Alice', lastName: 'Doe', phone: '123' }, { ec: 'Q', transparent: true, dark: '#000000' }],

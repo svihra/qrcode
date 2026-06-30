@@ -39,11 +39,6 @@ export const TRANSPARENT = '#00000000'
 
 export const SHARE_TYPE_LINK = 3
 
-// Pick the first public link (share_type 3) out of an OCS shares list.
-export function firstPublicLink(shares = []) {
-    return shares.find((share) => Number(share.share_type) === SHARE_TYPE_LINK) ?? null
-}
-
 // All public links (share_type 3) from an OCS shares list, in order.
 export function publicLinks(shares = []) {
     return shares.filter((share) => Number(share.share_type) === SHARE_TYPE_LINK)
@@ -52,6 +47,12 @@ export function publicLinks(shares = []) {
 // Wi-Fi / MECARD style escaping: backslash-escape the reserved characters.
 function escapeWifi(value) {
     return String(value).replace(/([\\;,:"])/g, '\\$1')
+}
+
+// vCard 3.0 text-value escaping: escape backslash, comma, semicolon and
+// newlines so a field value can't break the structure or inject properties.
+function escapeVcard(value) {
+    return String(value).replace(/([\\,;])/g, '\\$1').replace(/\r?\n/g, '\\n')
 }
 
 function trimmed(value) {
@@ -108,19 +109,19 @@ export function encodePayload(type, fields = {}) {
             return ''
         }
         const lines = ['BEGIN:VCARD', 'VERSION:3.0']
-        lines.push(`N:${fields.lastName || ''};${fields.firstName || ''}`)
-        lines.push(`FN:${fullName || fields.org}`)
+        lines.push(`N:${escapeVcard(fields.lastName || '')};${escapeVcard(fields.firstName || '')}`)
+        lines.push(`FN:${escapeVcard(fullName || fields.org)}`)
         if (fields.org) {
-            lines.push('ORG:' + fields.org)
+            lines.push('ORG:' + escapeVcard(fields.org))
         }
         if (fields.phone) {
-            lines.push('TEL:' + fields.phone)
+            lines.push('TEL:' + escapeVcard(fields.phone))
         }
         if (fields.email) {
-            lines.push('EMAIL:' + fields.email)
+            lines.push('EMAIL:' + escapeVcard(fields.email))
         }
         if (fields.url) {
-            lines.push('URL:' + fields.url)
+            lines.push('URL:' + escapeVcard(fields.url))
         }
         lines.push('END:VCARD')
         return lines.join('\n')

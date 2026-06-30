@@ -57,6 +57,7 @@ function buildSection(el, fileInfo) {
         url: internalLink(fileInfo),
         publicLinks: [],
         publicIndex: 0,
+        fetchSeq: 0,
         foreground: DEFAULT_FOREGROUND,
         options() {
             return qrOptions({ dark: this.foreground, transparent: true, size: SIDEBAR_QR_SIZE })
@@ -178,12 +179,22 @@ function buildSection(el, fileInfo) {
         state.linkType = 'public'
         reflectToggle()
         setStatus(t(APP_ID, 'Looking for public links…'))
+        // Guard against overlapping fetches (rapid toggles / refresh events):
+        // only the most recent call may write state and render.
+        const seq = (state.fetchSeq += 1)
+        let links
         try {
-            state.publicLinks = await fetchPublicLinks(filePath(fileInfo))
+            links = await fetchPublicLinks(filePath(fileInfo))
         } catch (e) {
-            setStatus(t(APP_ID, 'Could not load public links: {message}', { message: e.message }))
+            if (seq === state.fetchSeq) {
+                setStatus(t(APP_ID, 'Could not load public links: {message}', { message: e.message }))
+            }
             return
         }
+        if (seq !== state.fetchSeq || state.linkType !== 'public') {
+            return
+        }
+        state.publicLinks = links
         if (!state.publicLinks.length) {
             state.url = ''
             canvas.style.display = 'none'

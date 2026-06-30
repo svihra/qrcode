@@ -24,6 +24,12 @@ assert.equal(encodePayload('wifi', { ssid: 'Net', encryption: 'WPA', hidden: tru
 assert.equal(encodePayload('vcard', { firstName: 'Alice', lastName: 'Doe', org: 'CVUT', phone: '123', email: 'a@b.com' }),
     'BEGIN:VCARD\nVERSION:3.0\nN:Doe;Alice\nFN:Alice Doe\nORG:CVUT\nTEL:123\nEMAIL:a@b.com\nEND:VCARD')
 
+// vCard fields are escaped: a newline or ; / , cannot inject properties or break structure.
+assert.equal(
+    encodePayload('vcard', { firstName: 'A', lastName: 'Doe\nEND:VCARD\nBEGIN:VCARD', org: 'x;y,z' }),
+    'BEGIN:VCARD\nVERSION:3.0\nN:Doe\\nEND:VCARD\\nBEGIN:VCARD;A\nFN:A Doe\\nEND:VCARD\\nBEGIN:VCARD\nORG:x\\;y\\,z\nEND:VCARD',
+)
+
 // empty / incomplete inputs yield empty payload (no QR rendered)
 assert.equal(encodePayload('url', {}), '')
 assert.equal(encodePayload('geo', { lat: '50' }), '')

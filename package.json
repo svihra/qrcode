@@ -1,6 +1,6 @@
 {
     "name": "qrcode",
-    "version": "0.1.0",
+    "version": "0.3.4",
     "description": "QR Code app for Nextcloud",
     "license": "AGPL-3.0-or-later",
     "private": true,
@@ -8,12 +8,13 @@
     "scripts": {
         "build": "vite --mode production build",
         "dev": "vite --mode development build",
-        "watch": "vite --mode development build --watch"
+        "watch": "vite --mode development build --watch",
+        "test": "node test/qr.test.mjs && node test/share.test.mjs"
     },
     "dependencies": {
+        "@nextcloud/auth": "^2.6.0",
         "@nextcloud/axios": "^2.6.0",
         "@nextcloud/event-bus": "^3.3.3",
-        "@nextcloud/files": "^3.12.2",
         "@nextcloud/initial-state": "^2.2.0",
         "@nextcloud/l10n": "^3.4.1",
         "@nextcloud/router": "^3.1.0",

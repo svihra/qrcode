@@ -1,7 +1,7 @@
 // Save a generated QR image into the user's Files via WebDAV.
 // Folder picking and toasts use Nextcloud's runtime globals (OC.dialogs,
 // OC.Notification) rather than @nextcloud/dialogs, which peers on a Vue
-// version incompatible with this app — same plain-DOM stance as modal.js.
+// version incompatible with this app's Vue 3 frontend.
 
 import axios from '@nextcloud/axios'
 import { getCurrentUser } from '@nextcloud/auth'
@@ -51,7 +51,9 @@ export async function uploadToFiles({ name, directory, format, blob }) {
     const { extension, mimeType } = FORMATS[format]
     const filename = `${name}.${extension}`
     const { uid } = getCurrentUser()
-    const url = generateRemoteUrl(`dav/files/${uid}`) + encodeURI(remotePath(directory, filename))
+    // Encode each path segment so names with #, ?, & or + don't break the DAV URL.
+    const encodedPath = remotePath(directory, filename).split('/').map(encodeURIComponent).join('/')
+    const url = generateRemoteUrl(`dav/files/${uid}`) + encodedPath
     await axios.put(url, blob, { headers: { 'Content-Type': mimeType } })
     return filename
 }
