@@ -1,14 +1,15 @@
 # QR Code
 
-A Nextcloud app to generate QR codes — and, uniquely, a QR code for any file's public share link straight from the Files app.
+A Nextcloud app to generate styled QR codes, with a richer QR for file links in the Files sharing sidebar than core's built-in one.
 
 ## Features
 
-- **Generator page** (top bar): encode a URL, plain text, email, SMS, geo location, Wi-Fi credentials, or a contact (vCard). Choose foreground/background colour, transparency (on by default), error-correction level, and size. Live preview, download as PNG or SVG.
-- **Share-link QR** (Files app): right-click any file → *Show QR code*. It finds or creates the file's public link and shows a scannable QR, ready to download. Password-protected links encode only the URL — never the password.
-- **Named colour presets**: define your own named colours in *Personal settings → QR Code*; they appear as one-click swatches in the generator.
+- **Generator page** (top bar): encode a URL, plain text, email, SMS, geo location, Wi-Fi credentials, or a contact (vCard). Choose colours, transparency, error-correction level, and size. Live preview, download as PNG or SVG, or save straight into your Files.
+- **Sharing-sidebar QR** (Files → a file's sharing tab): a "QR code" section that shows a QR for the file's internal link or one of its existing public links. It is read-only — it never creates a share, so a file is never exposed without you choosing to. Colours, presets, PNG/SVG download, and save to Files. Encodes only the link URL, never a share password. (Nextcloud core already shows a plain QR for public links; this adds internal-link support and styling.)
+- **Named colour presets**: define presets of a foreground + background colour in *Personal settings → QR Code* and mark one as the default; it sets the starting colours in the generator and the sidebar. Per-session changes don't alter your default.
+- **Personal settings**: default size, transparency and error-correction, plus the colour presets above.
 - Everything renders in the browser — no content is sent to any external service.
-- Themes with light/dark mode. Works on Nextcloud 30 through 34.
+- Light/dark theming, and translations for German, French, Spanish, Slovak, Czech and Polish. Works on Nextcloud 30 through 34.
 
 ## Translations
 
