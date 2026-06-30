@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.3.2] - 2026-06-30
+
+### Fixed
+
+- Personal-settings section icon used the white nav icon, so it themed wrong (black in dark mode). Ships a dark `app-dark.svg` for the settings section, matching every other settings icon.
+
+### Changed
+
+- Removed the redundant "QR Code" heading on the generator page (the nav entry already names it) and renamed the first section to "QR code content".
+
 ## [0.3.1] - 2026-06-30
 
 ### Fixed

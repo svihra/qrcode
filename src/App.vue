@@ -1,10 +1,8 @@
 <template>
     <main class="qrcode-app">
-        <h2 class="qrcode-title">{{ t('qrcode', 'QR Code') }}</h2>
-
         <form class="qrcode-controls" @submit.prevent>
             <section class="qrcode-section">
-                <h3>{{ t('qrcode', 'Content') }}</h3>
+                <h3>{{ t('qrcode', 'QR code content') }}</h3>
                 <div class="qrcode-stack">
                     <label class="qrcode-field">
                         <span>{{ t('qrcode', 'Type') }}</span>
@@ -359,13 +357,6 @@ export default {
     flex-direction: column;
     gap: 16px;
     min-width: 0;
-}
-
-.qrcode-title {
-    grid-column: 1 / -1;
-    font-size: 20px;
-    font-weight: 600;
-    margin: 0;
 }
 
 /* Sections (bordered cards) */
