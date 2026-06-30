@@ -13,6 +13,7 @@
 
 import QRCode from 'qrcode'
 import { generateUrl } from '@nextcloud/router'
+import { subscribe } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
 
 import { qrOptions } from './qr.js'
@@ -56,7 +57,6 @@ function buildSection(el, fileInfo) {
         url: internalLink(fileInfo),
         publicLinks: [],
         publicIndex: 0,
-        publicChecked: false,
         foreground: DEFAULT_FOREGROUND,
         options() {
             return qrOptions({ dark: this.foreground, transparent: true, size: SIDEBAR_QR_SIZE })
@@ -177,15 +177,12 @@ function buildSection(el, fileInfo) {
     async function selectPublic() {
         state.linkType = 'public'
         reflectToggle()
-        if (!state.publicChecked) {
-            setStatus(t(APP_ID, 'Looking for public links…'))
-            try {
-                state.publicLinks = await fetchPublicLinks(filePath(fileInfo))
-            } catch (e) {
-                setStatus(t(APP_ID, 'Could not load public links: {message}', { message: e.message }))
-                return
-            }
-            state.publicChecked = true
+        setStatus(t(APP_ID, 'Looking for public links…'))
+        try {
+            state.publicLinks = await fetchPublicLinks(filePath(fileInfo))
+        } catch (e) {
+            setStatus(t(APP_ID, 'Could not load public links: {message}', { message: e.message }))
+            return
         }
         if (!state.publicLinks.length) {
             state.url = ''
@@ -294,8 +291,28 @@ function buildSection(el, fileInfo) {
         }
     })
 
+    // Re-pull links and re-render when shares change (create/delete/update in
+    // core's share UI). Only the public view depends on share state.
+    root.qrcodeRefresh = () => {
+        if (state.linkType === 'public') {
+            selectPublic()
+        }
+    }
+
     reflectToggle()
     renderCanvas()
+}
+
+// Refresh the currently-open sidebar section when shares change. A single
+// module-level subscription avoids leaking a handler per sidebar open.
+function refreshActiveSection() {
+    const node = document.querySelector('.qrcode-sidebar')
+    if (node?.isConnected && typeof node.qrcodeRefresh === 'function') {
+        node.qrcodeRefresh()
+    }
+}
+for (const event of ['files_sharing:share:created', 'files_sharing:share:deleted', 'files_sharing:share:updated']) {
+    subscribe(event, refreshActiveSection)
 }
 
 function registerQrSection() {

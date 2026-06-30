@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.3.1] - 2026-06-30
+
+### Fixed
+
+- The sidebar QR now refreshes live when share links change. It subscribes to Nextcloud's `files_sharing:share:created/deleted/updated` events, so unsharing a link clears or updates the QR (and creating one shows it) without reopening the sidebar. The previous per-open cache is gone.
+
 ## [0.3.0] - 2026-06-29
 
 ### Changed
