@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.5.1] - 2026-06-30
+
+### Fixed
+
+- Save to Files now works when picking a destination folder. The folder picker no longer fights the save dialog: the dialog hides while the picker is open and reappears with the chosen path, so Save actually uploads. Applies to both the generator and the sharing sidebar.
+- Sharing-sidebar QR preview no longer overflows the narrow sidebar; the canvas scales to fit on screen while the saved and downloaded file keeps the configured pixel size.
+
+### Changed
+
+- Size options are unified to powers of two (128, 256, 512, 1024, 2048) and identical in the generator and personal settings; the settings control is now a dropdown.
+
 ## [0.5.0] - 2026-06-30
 
 ### Added

@@ -109,8 +109,9 @@
         </aside>
 
         <div v-if="saveDialogOpen"
+            v-show="!picking"
             class="qrcode-modal-overlay"
-            @click.self="closeSaveDialog">
+            @click.self="onOverlayClick">
             <div ref="saveDialog"
                 class="qrcode-modal"
                 role="dialog"
@@ -179,20 +180,20 @@ import QRCode from 'qrcode'
 import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
 
-import { CONTENT_TYPES, encodePayload, qrOptions } from './qr.js'
+import { CONTENT_TYPES, DEFAULT_SIZE, SIZES, encodePayload, qrOptions } from './qr.js'
 import { notifyError, notifySuccess, pickDirectory, sanitizeFilename, uploadToFiles } from './upload.js'
 
 export default {
     name: 'App',
 
     data() {
-        const defaultSize = loadState('qrcode', 'size', 512)
-        // Offer the configured default as a size option even if it is not one of
-        // the standard steps, so the generator honours the user's setting.
-        const sizes = [...new Set([256, 512, 1024, defaultSize])].sort((a, b) => a - b)
+        // Honour the configured default, but only if it is one of the offered
+        // sizes; otherwise fall back to the standard default.
+        const configuredSize = loadState('qrcode', 'size', DEFAULT_SIZE)
+        const defaultSize = SIZES.includes(configuredSize) ? configuredSize : DEFAULT_SIZE
         return {
             contentTypes: CONTENT_TYPES,
-            sizes,
+            sizes: SIZES,
             contentType: 'url',
             fields: {},
             dark: '#000000',
@@ -203,6 +204,7 @@ export default {
             error: '',
             presets: loadState('qrcode', 'presets', []),
             saveDialogOpen: false,
+            picking: false,
             saving: false,
             saveName: 'qrcode',
             saveFormat: 'png',
@@ -311,10 +313,24 @@ export default {
             this.saveDialogOpen = false
         },
 
+        // Ignore backdrop clicks while the file picker is open in front of us.
+        onOverlayClick() {
+            if (!this.picking) {
+                this.closeSaveDialog()
+            }
+        },
+
         async chooseDestination() {
-            const directory = await pickDirectory()
-            if (directory !== null) {
-                this.saveDirectory = directory
+            // Hide our overlay so NC's file picker is not blocked by it, and
+            // suppress backdrop-close, then restore once the picker resolves.
+            this.picking = true
+            try {
+                const directory = await pickDirectory()
+                if (directory !== null) {
+                    this.saveDirectory = directory
+                }
+            } finally {
+                this.picking = false
             }
         },
 

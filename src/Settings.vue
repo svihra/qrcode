@@ -4,15 +4,12 @@
 
         <label class="qrcode-settings__field">
             <span class="qrcode-settings__field-label">{{ t('qrcode', 'Default QR size (px)') }}</span>
-            <input v-model.number="size"
-                type="number"
-                class="qrcode-input qrcode-settings__size"
-                :min="minSize"
-                :max="maxSize"
-                step="1">
+            <select v-model.number="size" class="qrcode-input qrcode-settings__size">
+                <option v-for="px in sizes" :key="px" :value="px">{{ px }} px</option>
+            </select>
         </label>
         <p class="qrcode-settings__hint">
-            {{ t('qrcode', 'Used for downloaded and saved QR codes across the app. Between {min} and {max}.', { min: minSize, max: maxSize }) }}
+            {{ t('qrcode', 'Used for downloaded and saved QR codes across the app.') }}
         </p>
 
         <h3 class="qrcode-settings__subtitle">{{ t('qrcode', 'Colour presets') }}</h3>
@@ -61,21 +58,18 @@
 import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
 
+import { DEFAULT_SIZE, SIZES } from './qr.js'
 import { persistSettings } from './presets.js'
-
-const MIN_SIZE = 64
-const MAX_SIZE = 4096
-const DEFAULT_SIZE = 512
 
 export default {
     name: 'Settings',
 
     data() {
+        const configuredSize = loadState('qrcode', 'size', DEFAULT_SIZE)
         return {
             presets: loadState('qrcode', 'presets', []).map((preset) => ({ ...preset })),
-            size: loadState('qrcode', 'size', DEFAULT_SIZE),
-            minSize: MIN_SIZE,
-            maxSize: MAX_SIZE,
+            sizes: SIZES,
+            size: SIZES.includes(configuredSize) ? configuredSize : DEFAULT_SIZE,
             saving: false,
             message: '',
             error: false,
@@ -109,7 +103,7 @@ export default {
                 const cleaned = this.presets
                     .map((preset) => ({ name: preset.name.trim(), color: preset.color.toLowerCase() }))
                     .filter((preset) => preset.name !== '')
-                const size = Math.min(MAX_SIZE, Math.max(MIN_SIZE, Math.round(Number(this.size) || DEFAULT_SIZE)))
+                const size = SIZES.includes(this.size) ? this.size : DEFAULT_SIZE
                 const saved = await persistSettings({ presets: cleaned, size })
                 this.presets = saved.presets
                 this.size = saved.size

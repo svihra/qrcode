@@ -372,27 +372,39 @@ function buildSection(el, fileInfo) {
         dialog.appendChild(footer)
         overlay.appendChild(dialog)
 
+        // True while NC's file picker is open in front of us.
+        let picking = false
+
         function close() {
             document.removeEventListener('keydown', onKeydown)
             overlay.remove()
         }
 
         function onKeydown(event) {
-            if (event.key === 'Escape') {
+            if (event.key === 'Escape' && !picking) {
                 close()
             }
         }
 
         chooseButton.addEventListener('click', async () => {
-            const directory = await pickDirectory()
-            if (directory !== null) {
-                destInput.value = directory
+            // Hide our overlay so NC's picker is not blocked by it, suppress
+            // backdrop-close, then restore once the picker resolves.
+            picking = true
+            overlay.style.display = 'none'
+            try {
+                const directory = await pickDirectory()
+                if (directory !== null) {
+                    destInput.value = directory
+                }
+            } finally {
+                picking = false
+                overlay.style.display = ''
             }
         })
 
         cancelButton.addEventListener('click', close)
         overlay.addEventListener('click', (event) => {
-            if (event.target === overlay) {
+            if (event.target === overlay && !picking) {
                 close()
             }
         })

@@ -35,6 +35,11 @@ export const CONTENT_TYPES = [
 
 export const ERROR_LEVELS = ['L', 'M', 'Q', 'H']
 
+// Single source of truth for the size options offered in the generator and the
+// personal settings. Powers of two; 512 is the default.
+export const SIZES = [128, 256, 512, 1024, 2048]
+export const DEFAULT_SIZE = 512
+
 export const TRANSPARENT = '#00000000'
 
 export const SHARE_TYPE_LINK = 3
