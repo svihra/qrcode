@@ -100,22 +100,35 @@
 .qrcode-sidebar-swatches {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
 }
 
-.qrcode-sidebar-swatch {
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border-radius: 50%;
+.qrcode-sidebar-preset {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px 3px 5px;
+    border-radius: var(--border-radius-pill, 16px);
     border: 2px solid var(--color-border);
-    box-shadow: inset 0 0 0 2px var(--color-main-background);
+    background-color: var(--color-main-background);
+    color: var(--color-main-text);
+    font-size: 12px;
     cursor: pointer;
 }
 
-.qrcode-sidebar-swatch--selected {
+.qrcode-sidebar-preset--selected {
     border-color: var(--color-primary-element);
-    box-shadow: inset 0 0 0 2px var(--color-main-background), 0 0 0 1px var(--color-primary-element);
+}
+
+.qrcode-sidebar-preset-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--color-border);
+}
+
+.qrcode-sidebar-preset-name {
+    white-space: nowrap;
 }
 
 .qrcode-sidebar-actions {
@@ -161,7 +174,7 @@
 }
 
 .qrcode-sidebar button:focus-visible,
-.qrcode-sidebar-swatch:focus-visible {
+.qrcode-sidebar-preset:focus-visible {
     outline: 2px solid var(--color-primary-element);
     outline-offset: 2px;
 }

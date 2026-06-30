@@ -35,6 +35,18 @@ export const CONTENT_TYPES = [
 
 export const ERROR_LEVELS = ['L', 'M', 'Q', 'H']
 
+// Descriptive error-correction labels shared by the generator and the settings
+// page so both show the same wording, not bare L/M/Q/H.
+export function errorLevelOptions(translate) {
+    const label = typeof translate === 'function' ? translate : (_app, text) => text
+    return [
+        { value: 'L', label: label('qrcode', 'Low — 7% recovery') },
+        { value: 'M', label: label('qrcode', 'Medium — 15% recovery') },
+        { value: 'Q', label: label('qrcode', 'Quartile — 25% recovery') },
+        { value: 'H', label: label('qrcode', 'High — 30% recovery') },
+    ]
+}
+
 // Single source of truth for the size options offered in the generator and the
 // personal settings. Powers of two; 512 is the default.
 export const SIZES = [128, 256, 512, 1024, 2048]
@@ -42,13 +54,18 @@ export const DEFAULT_SIZE = 512
 
 export const TRANSPARENT = '#00000000'
 
-// Default appearance for new QR codes. Kept in sync with PresetService PHP
-// constants so the server-side fallbacks and client-side fallbacks agree.
+// Appearance now holds only transparency and error correction; the starting
+// colours come from the default preset. Kept in sync with PresetService PHP.
 export const DEFAULT_APPEARANCE = {
-    dark: '#000000',
-    light: '#ffffff',
     transparent: true,
     errorLevel: 'M',
+}
+
+// Seeded preset when the user has none. Mirrors PresetService PHP defaults.
+export const DEFAULT_PRESET = {
+    name: 'Black',
+    foreground: '#000000',
+    background: '#ffffff',
 }
 
 export const SHARE_TYPE_LINK = 3

@@ -29,6 +29,7 @@ class PresetController extends Controller {
         $userId = $this->userId ?? '';
         return new JSONResponse([
             'presets' => $this->presetService->getPresets($userId),
+            'defaultPreset' => $this->presetService->getDefaultPreset($userId),
             'size' => $this->presetService->getSize($userId),
             'appearance' => $this->presetService->getAppearance($userId),
         ]);
@@ -36,10 +37,14 @@ class PresetController extends Controller {
 
     #[NoAdminRequired]
     #[FrontpageRoute(verb: 'PUT', url: '/presets')]
-    public function update(array $presets = [], ?int $size = null, ?array $appearance = null): JSONResponse {
+    public function update(array $presets = [], ?int $size = null, ?array $appearance = null, ?int $defaultPreset = null): JSONResponse {
         $userId = $this->userId ?? '';
         try {
             $savedPresets = $this->presetService->savePresets($userId, $presets);
+            // Clamp the default against the freshly-saved preset list.
+            $savedDefault = $defaultPreset === null
+                ? $this->presetService->getDefaultPreset($userId)
+                : $this->presetService->saveDefaultPreset($userId, $defaultPreset);
             $savedSize = $size === null
                 ? $this->presetService->getSize($userId)
                 : $this->presetService->saveSize($userId, $size);
@@ -51,6 +56,7 @@ class PresetController extends Controller {
         }
         return new JSONResponse([
             'presets' => $savedPresets,
+            'defaultPreset' => $savedDefault,
             'size' => $savedSize,
             'appearance' => $savedAppearance,
         ]);

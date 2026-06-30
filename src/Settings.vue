@@ -14,7 +14,7 @@
 
         <h3 class="qrcode-settings__subtitle">{{ t('qrcode', 'Appearance defaults') }}</h3>
         <p class="qrcode-settings__hint">
-            {{ t('qrcode', 'Starting colours and error correction for new QR codes. You can still change them per QR code.') }}
+            {{ t('qrcode', 'Transparency and error correction for new QR codes. The starting colours come from the default preset. You can still change them per QR code.') }}
         </p>
 
         <label class="qrcode-settings__checkbox">
@@ -22,43 +22,42 @@
             {{ t('qrcode', 'Transparent background') }}
         </label>
 
-        <div class="qrcode-settings__appearance">
-            <label class="qrcode-settings__field">
-                <span class="qrcode-settings__field-label">{{ t('qrcode', 'Foreground') }}</span>
-                <input v-model="dark" type="color" class="qrcode-settings__color">
-            </label>
-            <label v-if="!transparent" class="qrcode-settings__field">
-                <span class="qrcode-settings__field-label">{{ t('qrcode', 'Background') }}</span>
-                <input v-model="light" type="color" class="qrcode-settings__color">
-            </label>
-            <label class="qrcode-settings__field">
-                <span class="qrcode-settings__field-label">{{ t('qrcode', 'Error correction') }}</span>
-                <select v-model="errorLevel" class="qrcode-input qrcode-settings__ec">
-                    <option v-for="level in errorLevels" :key="level" :value="level">{{ level }}</option>
-                </select>
-            </label>
-        </div>
+        <label class="qrcode-settings__field">
+            <span class="qrcode-settings__field-label">{{ t('qrcode', 'Error correction') }}</span>
+            <select v-model="errorLevel" class="qrcode-input qrcode-settings__ec">
+                <option v-for="o in errorLevels" :key="o.value" :value="o.value">{{ o.label }}</option>
+            </select>
+        </label>
 
         <h3 class="qrcode-settings__subtitle">{{ t('qrcode', 'Colour presets') }}</h3>
         <p class="qrcode-settings__hint">
-            {{ t('qrcode', 'Save named colours to apply them quickly in the generator.') }}
+            {{ t('qrcode', 'Named foreground and background colours. The default preset sets the starting colours for new QR codes.') }}
         </p>
 
         <ul class="qrcode-settings__list">
             <li v-for="(preset, index) in presets" :key="index" class="qrcode-settings__item">
-                <input type="color"
-                    class="qrcode-settings__color"
-                    :value="preset.color"
-                    :aria-label="t('qrcode', 'Colour for {name}', { name: preset.name || t('qrcode', 'preset') })"
-                    @input="updateColor(index, $event.target.value)">
+                <label class="qrcode-settings__default" :title="t('qrcode', 'Use as default')">
+                    <input type="radio"
+                        name="qrcode-default-preset"
+                        :checked="defaultPreset === index"
+                        :aria-label="t('qrcode', 'Set {name} as default', { name: preset.name || t('qrcode', 'preset') })"
+                        @change="defaultPreset = index">
+                </label>
                 <label class="qrcode-settings__name">
                     <span class="hidden-visually">{{ t('qrcode', 'Preset name') }}</span>
-                    <input type="text"
+                    <input v-model="preset.name"
+                        type="text"
                         class="qrcode-input"
-                        :value="preset.name"
-                        :placeholder="t('qrcode', 'Preset name')"
-                        @input="updateName(index, $event.target.value)">
+                        :placeholder="t('qrcode', 'Preset name')">
                 </label>
+                <input v-model="preset.foreground"
+                    type="color"
+                    class="qrcode-settings__color"
+                    :aria-label="t('qrcode', 'Foreground for {name}', { name: preset.name || t('qrcode', 'preset') })">
+                <input v-model="preset.background"
+                    type="color"
+                    class="qrcode-settings__color"
+                    :aria-label="t('qrcode', 'Background for {name}', { name: preset.name || t('qrcode', 'preset') })">
                 <button type="button"
                     class="qrcode-settings__remove"
                     :aria-label="t('qrcode', 'Delete preset {name}', { name: preset.name || t('qrcode', 'preset') })"
@@ -85,7 +84,7 @@
 import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
 
-import { DEFAULT_APPEARANCE, DEFAULT_SIZE, ERROR_LEVELS, SIZES } from './qr.js'
+import { DEFAULT_APPEARANCE, DEFAULT_PRESET, DEFAULT_SIZE, SIZES, errorLevelOptions } from './qr.js'
 import { persistSettings } from './presets.js'
 
 export default {
@@ -94,13 +93,14 @@ export default {
     data() {
         const configuredSize = loadState('qrcode', 'size', DEFAULT_SIZE)
         const appearance = { ...DEFAULT_APPEARANCE, ...loadState('qrcode', 'appearance', {}) }
+        const presets = loadState('qrcode', 'presets', [DEFAULT_PRESET]).map((preset) => ({ ...preset }))
+        const defaultPreset = loadState('qrcode', 'defaultPreset', 0)
         return {
-            presets: loadState('qrcode', 'presets', []).map((preset) => ({ ...preset })),
+            presets,
+            defaultPreset: defaultPreset < presets.length ? defaultPreset : 0,
             sizes: SIZES,
             size: SIZES.includes(configuredSize) ? configuredSize : DEFAULT_SIZE,
-            errorLevels: ERROR_LEVELS,
-            dark: appearance.dark,
-            light: appearance.light,
+            errorLevels: errorLevelOptions(t),
             transparent: appearance.transparent,
             errorLevel: appearance.errorLevel,
             saving: false,
@@ -113,19 +113,17 @@ export default {
         t,
 
         addPreset() {
-            this.presets.push({ name: '', color: '#000000' })
+            this.presets.push({ ...DEFAULT_PRESET, name: '' })
         },
 
         removePreset(index) {
             this.presets.splice(index, 1)
-        },
-
-        updateName(index, name) {
-            this.presets[index].name = name
-        },
-
-        updateColor(index, color) {
-            this.presets[index].color = color
+            // Keep the default marker pointing at a surviving preset.
+            if (this.defaultPreset >= this.presets.length) {
+                this.defaultPreset = Math.max(0, this.presets.length - 1)
+            } else if (index < this.defaultPreset) {
+                this.defaultPreset -= 1
+            }
         },
 
         async save() {
@@ -134,20 +132,23 @@ export default {
             this.error = false
             try {
                 const cleaned = this.presets
-                    .map((preset) => ({ name: preset.name.trim(), color: preset.color.toLowerCase() }))
+                    .map((preset) => ({
+                        name: preset.name.trim(),
+                        foreground: preset.foreground.toLowerCase(),
+                        background: preset.background.toLowerCase(),
+                    }))
                     .filter((preset) => preset.name !== '')
                 const size = SIZES.includes(this.size) ? this.size : DEFAULT_SIZE
-                const appearance = {
-                    dark: this.dark,
-                    light: this.light,
-                    transparent: this.transparent,
-                    errorLevel: this.errorLevel,
-                }
-                const saved = await persistSettings({ presets: cleaned, size, appearance })
+                const appearance = { transparent: this.transparent, errorLevel: this.errorLevel }
+                const saved = await persistSettings({
+                    presets: cleaned,
+                    defaultPreset: this.defaultPreset,
+                    size,
+                    appearance,
+                })
                 this.presets = saved.presets
+                this.defaultPreset = saved.defaultPreset
                 this.size = saved.size
-                this.dark = saved.appearance.dark
-                this.light = saved.appearance.light
                 this.transparent = saved.appearance.transparent
                 this.errorLevel = saved.appearance.errorLevel
                 this.message = t('qrcode', 'Settings saved.')
@@ -208,11 +209,18 @@ export default {
     cursor: pointer;
 }
 
-.qrcode-settings__appearance {
+.qrcode-settings__default {
     display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    align-items: flex-end;
+    align-items: center;
+    flex: 0 0 auto;
+    cursor: pointer;
+}
+
+.qrcode-settings__default input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--color-primary-element);
+    cursor: pointer;
 }
 
 .qrcode-settings__hint {
@@ -301,6 +309,7 @@ export default {
 
 .qrcode-input:focus-visible,
 .qrcode-settings__color:focus-visible,
+.qrcode-settings__default input:focus-visible,
 .qrcode-settings__actions button:focus-visible,
 .qrcode-settings__remove:focus-visible {
     outline: 2px solid var(--color-primary-element);

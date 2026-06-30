@@ -25,7 +25,7 @@ import { generateUrl } from '@nextcloud/router'
 import { subscribe } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
 
-import { DEFAULT_APPEARANCE, qrOptions } from './qr.js'
+import { DEFAULT_APPEARANCE, DEFAULT_PRESET, qrOptions } from './qr.js'
 import { fetchSettings } from './presets.js'
 import { fetchPublicLinks } from './share.js'
 import { notifyError, notifySuccess, pickDirectory, sanitizeFilename, uploadToFiles } from './upload.js'
@@ -33,7 +33,8 @@ import { notifyError, notifySuccess, pickDirectory, sanitizeFilename, uploadToFi
 import './sharing.css'
 
 const APP_ID = 'qrcode'
-const DEFAULT_FOREGROUND = DEFAULT_APPEARANCE.dark
+const DEFAULT_FOREGROUND = DEFAULT_PRESET.foreground
+const DEFAULT_BACKGROUND = DEFAULT_PRESET.background
 const DEFAULT_SIZE = 512
 
 function element(tag, className, text) {
@@ -68,13 +69,14 @@ function buildSection(el, fileInfo) {
         publicIndex: 0,
         fetchSeq: 0,
         foreground: DEFAULT_FOREGROUND,
+        background: DEFAULT_BACKGROUND,
         transparent: DEFAULT_APPEARANCE.transparent,
         size: DEFAULT_SIZE,
         options() {
             // Render at the user's configured size; the preview is scaled down by
             // CSS, so the on-screen canvas stays compact while the exported file
             // keeps the full resolution.
-            return qrOptions({ dark: this.foreground, transparent: this.transparent, size: this.size })
+            return qrOptions({ dark: this.foreground, light: this.background, transparent: this.transparent, size: this.size })
         },
     }
 
@@ -252,38 +254,59 @@ function buildSection(el, fileInfo) {
     internalButton.addEventListener('click', selectInternal)
     publicButton.addEventListener('click', selectPublic)
 
+    function highlightSelectedPreset() {
+        swatches.querySelectorAll('.qrcode-sidebar-preset').forEach((chip) => {
+            const matches = chip.dataset.foreground === state.foreground && chip.dataset.background === state.background
+            chip.classList.toggle('qrcode-sidebar-preset--selected', matches)
+        })
+    }
+
+    // Editing the colour is a session-only foreground override.
     colourInput.addEventListener('input', () => {
         state.foreground = colourInput.value
-        swatches.querySelectorAll('.qrcode-sidebar-swatch').forEach((swatch) => {
-            swatch.classList.toggle('qrcode-sidebar-swatch--selected', swatch.dataset.color === state.foreground)
-        })
+        highlightSelectedPreset()
         renderCanvas()
     })
 
-    fetchSettings().then(({ presets, size, appearance }) => {
+    function applyPreset(preset) {
+        // Session-only; never changes the saved default preset.
+        state.foreground = preset.foreground
+        state.background = preset.background
+        colourInput.value = preset.foreground
+        highlightSelectedPreset()
+        renderCanvas()
+    }
+
+    fetchSettings().then(({ presets, defaultPreset, size, appearance }) => {
         if (Number.isFinite(size) && size > 0) {
             state.size = size
         }
         if (appearance) {
-            state.foreground = appearance.dark
             state.transparent = appearance.transparent
-            colourInput.value = appearance.dark
+        }
+        const list = presets ?? []
+        const start = list[defaultPreset] ?? list[0]
+        if (start) {
+            state.foreground = start.foreground
+            state.background = start.background
+            colourInput.value = start.foreground
         }
         renderCanvas()
-        for (const preset of presets ?? []) {
-            const swatch = element('button', 'qrcode-sidebar-swatch')
-            swatch.type = 'button'
-            swatch.dataset.color = preset.color
-            swatch.style.backgroundColor = preset.color
-            swatch.title = preset.name
-            swatch.setAttribute('aria-label', t(APP_ID, 'Apply preset {name}', { name: preset.name }))
-            swatch.addEventListener('click', () => {
-                state.foreground = preset.color
-                colourInput.value = preset.color
-                colourInput.dispatchEvent(new Event('input'))
-            })
-            swatches.appendChild(swatch)
+        for (const preset of list) {
+            const chip = element('button', 'qrcode-sidebar-preset')
+            chip.type = 'button'
+            chip.dataset.foreground = preset.foreground
+            chip.dataset.background = preset.background
+            chip.setAttribute('aria-label', t(APP_ID, 'Apply preset {name}', { name: preset.name }))
+            const dot = element('span', 'qrcode-sidebar-preset-dot')
+            dot.style.backgroundColor = preset.foreground
+            dot.style.borderColor = preset.background
+            chip.appendChild(dot)
+            chip.appendChild(element('span', 'qrcode-sidebar-preset-name', preset.name))
+            chip.addEventListener('click', () => applyPreset(preset))
+            swatches.appendChild(chip)
         }
+        highlightSelectedPreset()
     }).catch(() => {})
 
     function pngBlob() {

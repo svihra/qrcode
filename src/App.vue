@@ -44,15 +44,17 @@
                         </label>
                     </div>
 
-                    <div v-if="presets.length" class="qrcode-swatches" role="group" :aria-label="t('qrcode', 'Colour presets')">
+                    <div v-if="presets.length" class="qrcode-presets" role="group" :aria-label="t('qrcode', 'Colour presets')">
                         <button v-for="(preset, index) in presets"
                             :key="index"
                             type="button"
-                            :class="['qrcode-swatch', { 'qrcode-swatch--selected': dark === preset.color }]"
-                            :style="{ backgroundColor: preset.color }"
-                            :title="preset.name"
+                            :class="['qrcode-preset', { 'qrcode-preset--selected': dark === preset.foreground && light === preset.background }]"
                             :aria-label="t('qrcode', 'Apply preset {name}', { name: preset.name })"
-                            @click="applyPreset(preset)" />
+                            @click="applyPreset(preset)">
+                            <span class="qrcode-preset__swatch"
+                                :style="{ backgroundColor: preset.foreground, borderColor: preset.background }" />
+                            <span class="qrcode-preset__name">{{ preset.name }}</span>
+                        </button>
                     </div>
 
                     <label class="qrcode-checkbox">
@@ -180,7 +182,7 @@ import QRCode from 'qrcode'
 import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
 
-import { CONTENT_TYPES, DEFAULT_APPEARANCE, DEFAULT_SIZE, SIZES, encodePayload, qrOptions } from './qr.js'
+import { CONTENT_TYPES, DEFAULT_APPEARANCE, DEFAULT_PRESET, DEFAULT_SIZE, SIZES, encodePayload, errorLevelOptions, qrOptions } from './qr.js'
 import { notifyError, notifySuccess, pickDirectory, sanitizeFilename, uploadToFiles } from './upload.js'
 
 export default {
@@ -191,20 +193,23 @@ export default {
         // sizes; otherwise fall back to the standard default.
         const configuredSize = loadState('qrcode', 'size', DEFAULT_SIZE)
         const defaultSize = SIZES.includes(configuredSize) ? configuredSize : DEFAULT_SIZE
-        // Per-user appearance defaults; the user can still override per session.
+        // Starting colours come from the default preset; transparency and error
+        // correction from appearance. All overridable per session.
         const appearance = { ...DEFAULT_APPEARANCE, ...loadState('qrcode', 'appearance', {}) }
+        const presets = loadState('qrcode', 'presets', [DEFAULT_PRESET])
+        const defaultPreset = presets[loadState('qrcode', 'defaultPreset', 0)] ?? presets[0] ?? DEFAULT_PRESET
         return {
             contentTypes: CONTENT_TYPES,
             sizes: SIZES,
             contentType: 'url',
             fields: {},
-            dark: appearance.dark,
-            light: appearance.light,
+            dark: defaultPreset.foreground,
+            light: defaultPreset.background,
             transparent: appearance.transparent,
             errorLevel: appearance.errorLevel,
             size: defaultSize,
             error: '',
-            presets: loadState('qrcode', 'presets', []),
+            presets,
             saveDialogOpen: false,
             picking: false,
             saving: false,
@@ -222,12 +227,7 @@ export default {
             return encodePayload(this.contentType, this.fields)
         },
         errorLevelOptions() {
-            return [
-                { value: 'L', label: t('qrcode', 'Low — 7% recovery') },
-                { value: 'M', label: t('qrcode', 'Medium — 15% recovery') },
-                { value: 'Q', label: t('qrcode', 'Quartile — 25% recovery') },
-                { value: 'H', label: t('qrcode', 'High — 30% recovery') },
-            ]
+            return errorLevelOptions(t)
         },
         options() {
             return qrOptions({
@@ -265,7 +265,9 @@ export default {
         t,
 
         applyPreset(preset) {
-            this.dark = preset.color
+            // Session-only override; never changes the saved default preset.
+            this.dark = preset.foreground
+            this.light = preset.background
         },
 
         async render() {
@@ -504,30 +506,43 @@ textarea.qrcode-input {
     cursor: pointer;
 }
 
-/* Colour preset swatches */
-.qrcode-swatches {
+/* Colour preset chips (name + swatch) */
+.qrcode-presets {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
 }
 
-.qrcode-swatch {
-    width: 26px;
-    height: 26px;
-    padding: 0;
-    border-radius: 50%;
+.qrcode-preset {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px 4px 6px;
+    border-radius: var(--border-radius-pill, 16px);
     border: 2px solid var(--color-border);
-    box-shadow: inset 0 0 0 2px var(--color-main-background);
+    background-color: var(--color-main-background);
+    color: var(--color-main-text);
+    font-size: 13px;
     cursor: pointer;
 }
 
-.qrcode-swatch:hover {
-    transform: scale(1.12);
+.qrcode-preset:hover {
+    border-color: var(--color-border-maxcontrast, var(--color-border-dark));
 }
 
-.qrcode-swatch--selected {
+.qrcode-preset--selected {
     border-color: var(--color-primary-element);
-    box-shadow: inset 0 0 0 2px var(--color-main-background), 0 0 0 1px var(--color-primary-element);
+}
+
+.qrcode-preset__swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--color-border);
+}
+
+.qrcode-preset__name {
+    white-space: nowrap;
 }
 
 /* Actions */
@@ -732,7 +747,7 @@ textarea.qrcode-input {
 .qrcode-color:focus-visible,
 .qrcode-actions button:focus-visible,
 .qrcode-modal button:focus-visible,
-.qrcode-swatch:focus-visible,
+.qrcode-preset:focus-visible,
 .qrcode-checkbox input:focus-visible,
 .qrcode-section > summary:focus-visible {
     outline: 2px solid var(--color-primary-element);

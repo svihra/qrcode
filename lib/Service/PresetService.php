@@ -11,14 +11,16 @@ class PresetService {
     private const CONFIG_KEY = 'presets';
     private const SIZE_KEY = 'size';
     private const APPEARANCE_KEY = 'appearance';
+    private const DEFAULT_PRESET_KEY = 'defaultPreset';
     private const COLOR_PATTERN = '/^#[0-9a-fA-F]{6}$/';
     private const MAX_PRESETS = 50;
     private const MAX_NAME_LENGTH = 64;
     public const DEFAULT_SIZE = 512;
     public const MIN_SIZE = 64;
     public const MAX_SIZE = 4096;
-    public const DEFAULT_DARK = '#000000';
-    public const DEFAULT_LIGHT = '#ffffff';
+    public const DEFAULT_FOREGROUND = '#000000';
+    public const DEFAULT_BACKGROUND = '#ffffff';
+    public const DEFAULT_PRESET_NAME = 'Black';
     public const DEFAULT_TRANSPARENT = true;
     public const DEFAULT_ERROR_LEVEL = 'M';
     private const ERROR_LEVELS = ['L', 'M', 'Q', 'H'];
@@ -27,10 +29,23 @@ class PresetService {
     }
 
     /**
-     * The user's default appearance for new QR codes, with invalid or missing
-     * fields replaced by defaults.
+     * The seeded preset used when a user has none.
      *
-     * @return array{dark: string, light: string, transparent: bool, errorLevel: string}
+     * @return array{name: string, foreground: string, background: string}
+     */
+    private function seedPreset(): array {
+        return [
+            'name' => self::DEFAULT_PRESET_NAME,
+            'foreground' => self::DEFAULT_FOREGROUND,
+            'background' => self::DEFAULT_BACKGROUND,
+        ];
+    }
+
+    /**
+     * The user's default appearance for new QR codes (transparency + error
+     * correction only; starting colours come from the default preset).
+     *
+     * @return array{transparent: bool, errorLevel: string}
      */
     public function getAppearance(string $userId): array {
         $stored = json_decode(
@@ -42,7 +57,7 @@ class PresetService {
 
     /**
      * @param mixed $appearance
-     * @return array{dark: string, light: string, transparent: bool, errorLevel: string}
+     * @return array{transparent: bool, errorLevel: string}
      */
     public function saveAppearance(string $userId, $appearance): array {
         $clean = $this->sanitiseAppearance(is_array($appearance) ? $appearance : []);
@@ -52,12 +67,10 @@ class PresetService {
 
     /**
      * @param array<mixed> $appearance
-     * @return array{dark: string, light: string, transparent: bool, errorLevel: string}
+     * @return array{transparent: bool, errorLevel: string}
      */
     private function sanitiseAppearance(array $appearance): array {
         return [
-            'dark' => $this->validColour($appearance['dark'] ?? null, self::DEFAULT_DARK),
-            'light' => $this->validColour($appearance['light'] ?? null, self::DEFAULT_LIGHT),
             'transparent' => isset($appearance['transparent'])
                 ? (bool)$appearance['transparent']
                 : self::DEFAULT_TRANSPARENT,
@@ -103,20 +116,38 @@ class PresetService {
     }
 
     /**
-     * @return list<array{name: string, color: string}>
+     * The user's presets, migrating the legacy {name,color} shape and seeding a
+     * built-in Black preset when none are stored.
+     *
+     * @return list<array{name: string, foreground: string, background: string}>
      */
     public function getPresets(string $userId): array {
-        $stored = $this->config->getUserValue($userId, Application::APP_ID, self::CONFIG_KEY, '[]');
-        $decoded = json_decode($stored, true);
-        if (!is_array($decoded)) {
-            return [];
+        $decoded = json_decode(
+            $this->config->getUserValue($userId, Application::APP_ID, self::CONFIG_KEY, '[]'),
+            true,
+        );
+        $clean = is_array($decoded) ? $this->sanitise($decoded) : [];
+        if (count($clean) === 0) {
+            return [$this->seedPreset()];
         }
-        return $this->sanitise($decoded);
+        return $clean;
+    }
+
+    /**
+     * The index of the default preset, always pointing at an existing preset.
+     */
+    public function getDefaultPreset(string $userId): int {
+        $count = count($this->getPresets($userId));
+        $stored = (int)$this->config->getUserValue($userId, Application::APP_ID, self::DEFAULT_PRESET_KEY, '0');
+        if ($stored < 0 || $stored >= $count) {
+            return 0;
+        }
+        return $stored;
     }
 
     /**
      * @param mixed $presets
-     * @return list<array{name: string, color: string}>
+     * @return list<array{name: string, foreground: string, background: string}>
      * @throws InvalidPresetException when the payload is not a valid preset list
      */
     public function savePresets(string $userId, $presets): array {
@@ -131,40 +162,69 @@ class PresetService {
         foreach ($presets as $preset) {
             $clean[] = $this->validatePreset($preset);
         }
+        if (count($clean) === 0) {
+            $clean = [$this->seedPreset()];
+        }
 
         $this->config->setUserValue($userId, Application::APP_ID, self::CONFIG_KEY, json_encode($clean));
         return $clean;
     }
 
     /**
+     * Persist which preset is the default, clamped to a valid index.
+     */
+    public function saveDefaultPreset(string $userId, $index): int {
+        $count = count($this->getPresets($userId));
+        $value = is_int($index) || (is_string($index) && ctype_digit($index)) ? (int)$index : 0;
+        if ($value < 0 || $value >= $count) {
+            $value = 0;
+        }
+        $this->config->setUserValue($userId, Application::APP_ID, self::DEFAULT_PRESET_KEY, (string)$value);
+        return $value;
+    }
+
+    /**
+     * Accepts the new {name,foreground,background} shape and migrates the legacy
+     * {name,color} shape (color -> foreground, background defaults to white).
+     *
      * @param mixed $preset
-     * @return array{name: string, color: string}
+     * @return array{name: string, foreground: string, background: string}
      * @throws InvalidPresetException
      */
     private function validatePreset($preset): array {
-        if (!is_array($preset) || !isset($preset['name'], $preset['color'])) {
-            throw new InvalidPresetException('Each preset needs a name and a color.');
+        if (!is_array($preset) || !isset($preset['name'])) {
+            throw new InvalidPresetException('Each preset needs a name.');
         }
-        if (!is_string($preset['name']) || !is_string($preset['color'])) {
-            throw new InvalidPresetException('Preset name and color must be strings.');
+        if (!is_string($preset['name'])) {
+            throw new InvalidPresetException('Preset name must be a string.');
         }
 
         $name = trim($preset['name']);
         if ($name === '' || mb_strlen($name) > self::MAX_NAME_LENGTH) {
             throw new InvalidPresetException('Preset name must be between 1 and ' . self::MAX_NAME_LENGTH . ' characters.');
         }
-        if (preg_match(self::COLOR_PATTERN, $preset['color']) !== 1) {
-            throw new InvalidPresetException('Preset color must be a #rrggbb hex value.');
+
+        $foreground = $preset['foreground'] ?? $preset['color'] ?? null;
+        $background = $preset['background'] ?? self::DEFAULT_BACKGROUND;
+        if (!is_string($foreground) || preg_match(self::COLOR_PATTERN, $foreground) !== 1) {
+            throw new InvalidPresetException('Preset foreground must be a #rrggbb hex value.');
+        }
+        if (!is_string($background) || preg_match(self::COLOR_PATTERN, $background) !== 1) {
+            throw new InvalidPresetException('Preset background must be a #rrggbb hex value.');
         }
 
-        return ['name' => $name, 'color' => strtolower($preset['color'])];
+        return [
+            'name' => $name,
+            'foreground' => strtolower($foreground),
+            'background' => strtolower($background),
+        ];
     }
 
     /**
      * Drop any stored entries that no longer satisfy the current rules.
      *
      * @param array<mixed> $presets
-     * @return list<array{name: string, color: string}>
+     * @return list<array{name: string, foreground: string, background: string}>
      */
     private function sanitise(array $presets): array {
         $clean = [];

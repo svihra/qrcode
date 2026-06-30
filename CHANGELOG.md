@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.6.0] - 2026-06-30
+
+### Changed
+
+- Colour presets now carry a foreground and a background colour (was a single colour) and one preset is marked the default. The default preset supplies the starting colours for new QR codes in the generator and the sharing sidebar; transparency and error correction come from the appearance defaults. Presets show their name beside the colour swatch and are clickable in both places.
+- Personal settings: each preset row has name, foreground, background and a "Default" radio; the standalone foreground/background appearance inputs are removed (colours come from the default preset). The error-correction control uses the same descriptive labels as the generator.
+
+### Added
+
+- A built-in "Black" preset is seeded for users who have none, and marked default.
+
+### Migration
+
+- Existing `{name, color}` presets are migrated on read to `{name, foreground: color, background: #ffffff}`.
+
 ## [0.5.2] - 2026-06-30
 
 ### Added
