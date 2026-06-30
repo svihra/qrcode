@@ -1,14 +1,21 @@
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 
-const presetsUrl = generateUrl('/apps/qrcode/presets')
+const settingsUrl = generateUrl('/apps/qrcode/presets')
 
-export async function fetchPresets() {
-    const response = await axios.get(presetsUrl)
+// The endpoint returns { presets: [...], size: <int> }.
+export async function fetchSettings() {
+    const response = await axios.get(settingsUrl)
     return response.data
 }
 
-export async function persistPresets(presets) {
-    const response = await axios.put(presetsUrl, { presets })
+// Returns just the preset list; used where only colours are needed (sidebar).
+export async function fetchPresets() {
+    const { presets } = await fetchSettings()
+    return presets ?? []
+}
+
+export async function persistSettings({ presets, size }) {
+    const response = await axios.put(settingsUrl, { presets, size })
     return response.data
 }

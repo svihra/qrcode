@@ -9,11 +9,40 @@ use OCP\IConfig;
 
 class PresetService {
     private const CONFIG_KEY = 'presets';
+    private const SIZE_KEY = 'size';
     private const COLOR_PATTERN = '/^#[0-9a-fA-F]{6}$/';
     private const MAX_PRESETS = 50;
     private const MAX_NAME_LENGTH = 64;
+    public const DEFAULT_SIZE = 512;
+    public const MIN_SIZE = 64;
+    public const MAX_SIZE = 4096;
 
     public function __construct(private IConfig $config) {
+    }
+
+    /**
+     * The user's default export size in pixels, clamped to the allowed range.
+     */
+    public function getSize(string $userId): int {
+        $stored = (int)$this->config->getUserValue($userId, Application::APP_ID, self::SIZE_KEY, (string)self::DEFAULT_SIZE);
+        return $this->clampSize($stored);
+    }
+
+    /**
+     * @param mixed $size
+     * @throws InvalidPresetException when the size is not an integer
+     */
+    public function saveSize(string $userId, $size): int {
+        if (!is_int($size) && !(is_string($size) && ctype_digit($size))) {
+            throw new InvalidPresetException('Size must be an integer.');
+        }
+        $clamped = $this->clampSize((int)$size);
+        $this->config->setUserValue($userId, Application::APP_ID, self::SIZE_KEY, (string)$clamped);
+        return $clamped;
+    }
+
+    private function clampSize(int $size): int {
+        return max(self::MIN_SIZE, min(self::MAX_SIZE, $size));
     }
 
     /**

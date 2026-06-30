@@ -1,7 +1,7 @@
 // Save a generated QR image into the user's Files via WebDAV.
 // Folder picking and toasts use Nextcloud's runtime globals (OC.dialogs,
-// OC.Notification) rather than @nextcloud/dialogs, which peers on a Vue
-// version incompatible with this app's Vue 3 frontend.
+// OCP.Toast) rather than @nextcloud/dialogs, which peers on a Vue version
+// incompatible with this app's Vue 3 frontend.
 
 import axios from '@nextcloud/axios'
 import { getCurrentUser } from '@nextcloud/auth'
@@ -58,10 +58,17 @@ export async function uploadToFiles({ name, directory, format, blob }) {
     return filename
 }
 
+// OCP.Toast is the toast API available on every supported version (NC30-34).
+// The legacy OC.Notification.showTemporary was removed after NC31, so it must
+// not be used. Guarded so a missing API can never break the save flow.
+function toast(level, message) {
+    window.OCP?.Toast?.[level]?.(message)
+}
+
 export function notifySuccess(message) {
-    OC.Notification.showTemporary(message)
+    toast('success', message)
 }
 
 export function notifyError(message) {
-    OC.Notification.showTemporary(message, { type: 'error' })
+    toast('error', message)
 }

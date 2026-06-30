@@ -20,6 +20,7 @@ class Personal implements ISettings {
 
     public function getForm(): TemplateResponse {
         $this->initialState->provideInitialState('presets', $this->presetService->getPresets($this->userId ?? ''));
+        $this->initialState->provideInitialState('size', $this->presetService->getSize($this->userId ?? ''));
         return new TemplateResponse(Application::APP_ID, 'settings');
     }
 

@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.5.0] - 2026-06-30
+
+### Added
+
+- "Default QR size (px)" personal setting, validated server-side (64–4096, default 512) and honoured by both the generator and the sharing-sidebar section for downloaded and saved QR codes.
+- Sharing-sidebar "Save to Files…" now opens a consolidated dialog with filename, format (PNG/SVG) and destination folder fields, matching the generator.
+
+### Changed
+
+- Sharing-sidebar QR preview now sits on a neutral checkered backing so any foreground colour stays visible in light and dark themes. The saved file is unchanged: real colours on a transparent background.
+- Personal settings page uses the standard Nextcloud section padding instead of rendering flush to the edge.
+
 ## [0.4.0] - 2026-06-30
 
 ### Fixed

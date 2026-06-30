@@ -26,7 +26,7 @@ import { subscribe } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
 
 import { qrOptions } from './qr.js'
-import { fetchPresets } from './presets.js'
+import { fetchSettings } from './presets.js'
 import { fetchPublicLinks } from './share.js'
 import { notifyError, notifySuccess, pickDirectory, sanitizeFilename, uploadToFiles } from './upload.js'
 
@@ -34,7 +34,7 @@ import './sharing.css'
 
 const APP_ID = 'qrcode'
 const DEFAULT_FOREGROUND = '#000000'
-const SIDEBAR_QR_SIZE = 200
+const DEFAULT_SIZE = 512
 
 function element(tag, className, text) {
     const node = document.createElement(tag)
@@ -68,8 +68,12 @@ function buildSection(el, fileInfo) {
         publicIndex: 0,
         fetchSeq: 0,
         foreground: DEFAULT_FOREGROUND,
+        size: DEFAULT_SIZE,
         options() {
-            return qrOptions({ dark: this.foreground, transparent: true, size: SIDEBAR_QR_SIZE })
+            // Render at the user's configured size; the preview is scaled down by
+            // CSS, so the on-screen canvas stays compact while the exported file
+            // keeps the full resolution.
+            return qrOptions({ dark: this.foreground, transparent: true, size: this.size })
         },
     }
 
@@ -96,8 +100,16 @@ function buildSection(el, fileInfo) {
     linkSelect.setAttribute('aria-label', t(APP_ID, 'Choose which public link'))
     linkSelect.style.display = 'none'
 
+    // Neutral checkered backing so any foreground colour stays visible on both
+    // light and dark themes. Only the preview is backed; the exported file keeps
+    // the real colours on a transparent background.
+    const stage = element('div', 'qrcode-sidebar-stage')
     const canvas = element('canvas', 'qrcode-sidebar-canvas')
     canvas.setAttribute('aria-label', t(APP_ID, 'QR code preview'))
+    stage.appendChild(canvas)
+
+    const note = element('p', 'qrcode-sidebar-note',
+        t(APP_ID, 'The checkered backing is preview only. The saved file keeps your colours on a transparent background.'))
 
     const status = element('p', 'qrcode-sidebar-status')
     status.setAttribute('aria-live', 'polite')
@@ -135,7 +147,8 @@ function buildSection(el, fileInfo) {
 
     root.appendChild(toggle)
     root.appendChild(linkSelect)
-    root.appendChild(canvas)
+    root.appendChild(stage)
+    root.appendChild(note)
     root.appendChild(status)
     root.appendChild(colourRow)
     root.appendChild(swatches)
@@ -156,7 +169,7 @@ function buildSection(el, fileInfo) {
 
     async function renderCanvas() {
         const hasUrl = Boolean(state.url)
-        canvas.style.display = hasUrl ? '' : 'none'
+        stage.style.display = hasUrl ? '' : 'none'
         if (!hasUrl) {
             return
         }
@@ -206,7 +219,7 @@ function buildSection(el, fileInfo) {
         state.publicLinks = links
         if (!state.publicLinks.length) {
             state.url = ''
-            canvas.style.display = 'none'
+            stage.style.display = 'none'
             linkSelect.style.display = 'none'
             setStatus(t(APP_ID, 'This file has no public link. Create one in the Share link section above, then reopen this panel.'))
             return
@@ -246,7 +259,11 @@ function buildSection(el, fileInfo) {
         renderCanvas()
     })
 
-    fetchPresets().then((presets) => {
+    fetchSettings().then(({ presets, size }) => {
+        if (Number.isFinite(size) && size > 0) {
+            state.size = size
+            renderCanvas()
+        }
         for (const preset of presets ?? []) {
             const swatch = element('button', 'qrcode-sidebar-swatch')
             swatch.type = 'button'
@@ -293,23 +310,117 @@ function buildSection(el, fileInfo) {
         }
     })
 
-    saveButton.addEventListener('click', async () => {
-        if (!state.url) {
-            return
-        }
-        const directory = await pickDirectory()
-        if (directory === null) {
-            return
-        }
-        const name = sanitizeFilename(fileInfo.name || 'qrcode')
-        try {
-            const blob = await pngBlob()
-            const filename = await uploadToFiles({ name, directory, format: 'png', blob })
-            notifySuccess(t(APP_ID, 'Saved {filename} to your Files.', { filename }))
-        } catch (e) {
-            notifyError(t(APP_ID, 'Could not save the QR code: {message}', { message: e.message }))
+    saveButton.addEventListener('click', () => {
+        if (state.url) {
+            openSaveDialog()
         }
     })
+
+    // Consolidated plain-DOM save dialog: filename, format, destination and
+    // Cancel/Save in one modal (mirrors the generator's dialog in App.vue).
+    function openSaveDialog() {
+        const overlay = element('div', 'qrcode-sidebar-overlay')
+        const dialog = element('div', 'qrcode-sidebar-modal')
+        dialog.setAttribute('role', 'dialog')
+        dialog.setAttribute('aria-modal', 'true')
+        dialog.setAttribute('aria-label', t(APP_ID, 'Save to Files'))
+
+        dialog.appendChild(element('h3', 'qrcode-sidebar-modal-title', t(APP_ID, 'Save to Files')))
+
+        const nameField = element('label', 'qrcode-sidebar-field')
+        nameField.appendChild(element('span', null, t(APP_ID, 'Filename')))
+        const nameInput = element('input', 'qrcode-sidebar-input')
+        nameInput.type = 'text'
+        nameInput.value = 'qrcode'
+        nameField.appendChild(nameInput)
+
+        const formatField = element('label', 'qrcode-sidebar-field')
+        formatField.appendChild(element('span', null, t(APP_ID, 'Format')))
+        const formatSelect = element('select', 'qrcode-sidebar-input')
+        for (const value of ['png', 'svg']) {
+            const option = element('option', null, value.toUpperCase())
+            option.value = value
+            formatSelect.appendChild(option)
+        }
+        formatField.appendChild(formatSelect)
+
+        const destField = element('label', 'qrcode-sidebar-field')
+        destField.appendChild(element('span', null, t(APP_ID, 'Destination')))
+        const destRow = element('div', 'qrcode-sidebar-row')
+        const destInput = element('input', 'qrcode-sidebar-input')
+        destInput.type = 'text'
+        destInput.readOnly = true
+        destInput.value = '/'
+        destInput.setAttribute('aria-label', t(APP_ID, 'Destination folder'))
+        const chooseButton = element('button', null, t(APP_ID, 'Choose…'))
+        chooseButton.type = 'button'
+        destRow.appendChild(destInput)
+        destRow.appendChild(chooseButton)
+        destField.appendChild(destRow)
+
+        const footer = element('div', 'qrcode-sidebar-modal-footer')
+        const cancelButton = element('button', null, t(APP_ID, 'Cancel'))
+        cancelButton.type = 'button'
+        const confirmButton = element('button', 'primary', t(APP_ID, 'Save'))
+        confirmButton.type = 'button'
+        footer.appendChild(cancelButton)
+        footer.appendChild(confirmButton)
+
+        dialog.appendChild(nameField)
+        dialog.appendChild(formatField)
+        dialog.appendChild(destField)
+        dialog.appendChild(footer)
+        overlay.appendChild(dialog)
+
+        function close() {
+            document.removeEventListener('keydown', onKeydown)
+            overlay.remove()
+        }
+
+        function onKeydown(event) {
+            if (event.key === 'Escape') {
+                close()
+            }
+        }
+
+        chooseButton.addEventListener('click', async () => {
+            const directory = await pickDirectory()
+            if (directory !== null) {
+                destInput.value = directory
+            }
+        })
+
+        cancelButton.addEventListener('click', close)
+        overlay.addEventListener('click', (event) => {
+            if (event.target === overlay) {
+                close()
+            }
+        })
+        document.addEventListener('keydown', onKeydown)
+
+        confirmButton.addEventListener('click', async () => {
+            const name = sanitizeFilename(nameInput.value)
+            if (name === '') {
+                nameInput.focus()
+                return
+            }
+            const format = formatSelect.value
+            confirmButton.disabled = true
+            try {
+                const blob = format === 'svg' ? await svgBlob() : await pngBlob()
+                const filename = await uploadToFiles({ name, directory: destInput.value, format, blob })
+                notifySuccess(t(APP_ID, 'Saved {filename} to your Files.', { filename }))
+                close()
+            } catch (e) {
+                confirmButton.disabled = false
+                notifyError(t(APP_ID, 'Could not save the QR code: {message}', { message: e.message }))
+            }
+        })
+
+        document.body.appendChild(overlay)
+        nameInput.focus()
+        nameInput.select()
+    }
 
     // Re-pull links and re-render when shares change (create/delete/update in
     // core's share UI). Only the public view depends on share state.

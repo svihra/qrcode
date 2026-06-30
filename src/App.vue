@@ -186,16 +186,20 @@ export default {
     name: 'App',
 
     data() {
+        const defaultSize = loadState('qrcode', 'size', 512)
+        // Offer the configured default as a size option even if it is not one of
+        // the standard steps, so the generator honours the user's setting.
+        const sizes = [...new Set([256, 512, 1024, defaultSize])].sort((a, b) => a - b)
         return {
             contentTypes: CONTENT_TYPES,
-            sizes: [256, 512, 1024],
+            sizes,
             contentType: 'url',
             fields: {},
             dark: '#000000',
             light: '#ffffff',
             transparent: true,
             errorLevel: 'M',
-            size: 512,
+            size: defaultSize,
             error: '',
             presets: loadState('qrcode', 'presets', []),
             saveDialogOpen: false,
