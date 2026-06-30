@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.3.3] - 2026-06-30
+
+### Changed
+
+- App icon now uses the Material Design `qrcode` glyph (24×24, bolder lines) to match Nextcloud's icon style, replacing the thin hand-drawn 16×16 version.
+
 ## [0.3.2] - 2026-06-30
 
 ### Fixed
