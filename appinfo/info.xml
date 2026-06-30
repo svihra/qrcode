@@ -12,13 +12,13 @@ Generate QR codes inside Nextcloud.
 
 QR codes are rendered entirely in your browser; nothing is sent to an external service.
     ]]></description>
-    <version>0.3.4</version>
+    <version>0.4.0</version>
     <licence>agpl</licence>
     <author>Peter Svihra</author>
     <namespace>QrCode</namespace>
     <category>tools</category>
     <dependencies>
-        <nextcloud min-version="30" max-version="33"/>
+        <nextcloud min-version="30" max-version="34"/>
     </dependencies>
     <settings>
         <personal>OCA\QrCode\Settings\Personal</personal>

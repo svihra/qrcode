@@ -2,14 +2,23 @@
 // tab that core lacks — QR for the internal link (and optionally the public
 // link), with colour presets, transparency, PNG/SVG download and Save to Files.
 //
-// Mount contract (verified against NC30 files_sharing-files_sharing_tab.js):
-// the sidebar template renders
-//   <component :is="section($refs['section-'+i], fileInfo)" :file-info="fileInfo"/>
-// so registerSection(callback) is called with (el, fileInfo) and its return
-// value is bound to a Vue 2 <component :is>. The sharing tab is Vue 2; this app
-// is Vue 3, so we populate `el` with plain DOM and return an empty Vue 2
-// component. `:is` re-evaluates the callback on every re-render, so building is
-// guarded to run once per element.
+// Mount contract differs by Nextcloud version (verified against each container's
+// files_sharing source maps):
+//
+//   NC30 (Vue 2 sidebar):
+//     <component :is="section($refs['section-'+i], fileInfo)" :file-info="fileInfo"/>
+//   registerSection(cb) calls cb(el, fileInfo) with the wrapper element (a v-for
+//   ref array). We inject plain DOM into el and return an empty component.
+//
+//   NC31-34 (Vue 3 sidebar, SidebarTabExternalSectionLegacy):
+//     component = computed(() => sectionCallback(undefined, fileInfo))
+//     <component :is="component" :file-info="fileInfo"/>
+//   cb is called with el === undefined; the return value must be a real mountable
+//   Vue 3 component. We return one whose mounted() injects the same plain DOM into
+//   its own $el.
+//
+// The first argument tells the two apart: a truthy el means the Vue 2 host, an
+// undefined el means the Vue 3 host.
 
 import QRCode from 'qrcode'
 import { generateUrl } from '@nextcloud/router'
@@ -326,21 +335,57 @@ for (const event of ['files_sharing:share:created', 'files_sharing:share:deleted
     subscribe(event, refreshActiveSection)
 }
 
+// Inject the section into a wrapper element exactly once. The Vue 2 host
+// re-evaluates the callback on every render, so this must be idempotent.
+function mountInto(el, fileInfo) {
+    if (el?.dataset && !el.dataset.qrcodeMounted) {
+        el.dataset.qrcodeMounted = 'true'
+        buildSection(el, fileInfo)
+    }
+}
+
+// Returned to the Vue 3 host. The host mounts this with its OWN renderer, so we
+// must not hand it vnodes built by our bundled Vue (cross-instance vnodes are
+// ignored). Instead render nothing (a comment placeholder) and, on mount, inject
+// our plain DOM next to that placeholder inside the host's wrapper element.
+function sectionComponent(fileInfo) {
+    return {
+        mounted() {
+            // $el is the comment placeholder; its parent is the host's
+            // <div class="sharing-tab-external-section-legacy"> wrapper.
+            const host = this.$el?.parentElement ?? this.$el
+            mountInto(host, fileInfo)
+        },
+        beforeUnmount() {
+            this.$el?.parentElement?.querySelector('.qrcode-sidebar')?.remove()
+        },
+        render() {
+            return null
+        },
+    }
+}
+
 function registerQrSection() {
-    if (!window.OCA?.Sharing?.ShareTabSections) {
+    const sections = window.OCA?.Sharing?.ShareTabSections
+    if (typeof sections?.registerSection !== 'function') {
         return
     }
-    // The sidebar calls this with $refs['section-N'], which is undefined on the
-    // first render and a v-for ref array on later renders. Normalise to the
-    // single wrapper element and build the DOM into it once.
-    OCA.Sharing.ShareTabSections.registerSection((ref, fileInfo) => {
-        const el = Array.isArray(ref) ? ref[0] : ref
-        if (el?.dataset && !el.dataset.qrcodeMounted) {
-            el.dataset.qrcodeMounted = 'true'
-            buildSection(el, fileInfo)
+    sections.registerSection((el, fileInfo) => {
+        try {
+            // Vue 2 host (NC30): el is the wrapper (a v-for ref array). Inject now
+            // and return an empty component.
+            if (el) {
+                mountInto(Array.isArray(el) ? el[0] : el, fileInfo)
+                return { render: (h) => (typeof h === 'function' ? h() : null) }
+            }
+            // Vue 3 host (NC31+): el is undefined. Return a component that injects
+            // into its own root once mounted.
+            return sectionComponent(fileInfo)
+        } catch (e) {
+            // Fail safe: a future contract change must not crash the sidebar.
+            console.error('[qrcode] could not mount sharing section', e)
+            return { render: () => null }
         }
-        // Empty Vue 2 component: the DOM above is already in `el`.
-        return { render: (h) => h() }
     })
 }
 

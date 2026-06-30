@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.4.0] - 2026-06-30
+
+### Fixed
+
+- Sharing-sidebar QR section now renders on Nextcloud 31, 32, 33, and 34. The sidebar switched from Vue 2 to Vue 3 after NC30 and wraps legacy sections in a component that calls the section callback with no element and mounts its return value. The callback now returns a real component on the Vue 3 sidebar (injecting the QR DOM on mount) while keeping the element-injection path for the NC30 Vue 2 sidebar.
+
+### Changed
+
+- Supported Nextcloud range extended to 34.
+
 ## [0.3.4] - 2026-06-30
 
 ### Fixed
