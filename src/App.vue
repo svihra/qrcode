@@ -180,7 +180,7 @@ import QRCode from 'qrcode'
 import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
 
-import { CONTENT_TYPES, DEFAULT_SIZE, SIZES, encodePayload, qrOptions } from './qr.js'
+import { CONTENT_TYPES, DEFAULT_APPEARANCE, DEFAULT_SIZE, SIZES, encodePayload, qrOptions } from './qr.js'
 import { notifyError, notifySuccess, pickDirectory, sanitizeFilename, uploadToFiles } from './upload.js'
 
 export default {
@@ -191,15 +191,17 @@ export default {
         // sizes; otherwise fall back to the standard default.
         const configuredSize = loadState('qrcode', 'size', DEFAULT_SIZE)
         const defaultSize = SIZES.includes(configuredSize) ? configuredSize : DEFAULT_SIZE
+        // Per-user appearance defaults; the user can still override per session.
+        const appearance = { ...DEFAULT_APPEARANCE, ...loadState('qrcode', 'appearance', {}) }
         return {
             contentTypes: CONTENT_TYPES,
             sizes: SIZES,
             contentType: 'url',
             fields: {},
-            dark: '#000000',
-            light: '#ffffff',
-            transparent: true,
-            errorLevel: 'M',
+            dark: appearance.dark,
+            light: appearance.light,
+            transparent: appearance.transparent,
+            errorLevel: appearance.errorLevel,
             size: defaultSize,
             error: '',
             presets: loadState('qrcode', 'presets', []),

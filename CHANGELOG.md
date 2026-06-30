@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.5.2] - 2026-06-30
+
+### Added
+
+- Appearance defaults in Personal settings: transparent background, foreground colour, background colour, and error-correction level, stored per user (validated server-side). The generator and the sharing-sidebar section start from these defaults; both can still be overridden per QR code.
+
 ## [0.5.1] - 2026-06-30
 
 ### Fixed

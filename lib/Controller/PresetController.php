@@ -30,21 +30,29 @@ class PresetController extends Controller {
         return new JSONResponse([
             'presets' => $this->presetService->getPresets($userId),
             'size' => $this->presetService->getSize($userId),
+            'appearance' => $this->presetService->getAppearance($userId),
         ]);
     }
 
     #[NoAdminRequired]
     #[FrontpageRoute(verb: 'PUT', url: '/presets')]
-    public function update(array $presets = [], ?int $size = null): JSONResponse {
+    public function update(array $presets = [], ?int $size = null, ?array $appearance = null): JSONResponse {
         $userId = $this->userId ?? '';
         try {
             $savedPresets = $this->presetService->savePresets($userId, $presets);
             $savedSize = $size === null
                 ? $this->presetService->getSize($userId)
                 : $this->presetService->saveSize($userId, $size);
+            $savedAppearance = $appearance === null
+                ? $this->presetService->getAppearance($userId)
+                : $this->presetService->saveAppearance($userId, $appearance);
         } catch (InvalidPresetException $exception) {
             return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_BAD_REQUEST);
         }
-        return new JSONResponse(['presets' => $savedPresets, 'size' => $savedSize]);
+        return new JSONResponse([
+            'presets' => $savedPresets,
+            'size' => $savedSize,
+            'appearance' => $savedAppearance,
+        ]);
     }
 }

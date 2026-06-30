@@ -25,7 +25,7 @@ import { generateUrl } from '@nextcloud/router'
 import { subscribe } from '@nextcloud/event-bus'
 import { translate as t } from '@nextcloud/l10n'
 
-import { qrOptions } from './qr.js'
+import { DEFAULT_APPEARANCE, qrOptions } from './qr.js'
 import { fetchSettings } from './presets.js'
 import { fetchPublicLinks } from './share.js'
 import { notifyError, notifySuccess, pickDirectory, sanitizeFilename, uploadToFiles } from './upload.js'
@@ -33,7 +33,7 @@ import { notifyError, notifySuccess, pickDirectory, sanitizeFilename, uploadToFi
 import './sharing.css'
 
 const APP_ID = 'qrcode'
-const DEFAULT_FOREGROUND = '#000000'
+const DEFAULT_FOREGROUND = DEFAULT_APPEARANCE.dark
 const DEFAULT_SIZE = 512
 
 function element(tag, className, text) {
@@ -68,12 +68,13 @@ function buildSection(el, fileInfo) {
         publicIndex: 0,
         fetchSeq: 0,
         foreground: DEFAULT_FOREGROUND,
+        transparent: DEFAULT_APPEARANCE.transparent,
         size: DEFAULT_SIZE,
         options() {
             // Render at the user's configured size; the preview is scaled down by
             // CSS, so the on-screen canvas stays compact while the exported file
             // keeps the full resolution.
-            return qrOptions({ dark: this.foreground, transparent: true, size: this.size })
+            return qrOptions({ dark: this.foreground, transparent: this.transparent, size: this.size })
         },
     }
 
@@ -259,11 +260,16 @@ function buildSection(el, fileInfo) {
         renderCanvas()
     })
 
-    fetchSettings().then(({ presets, size }) => {
+    fetchSettings().then(({ presets, size, appearance }) => {
         if (Number.isFinite(size) && size > 0) {
             state.size = size
-            renderCanvas()
         }
+        if (appearance) {
+            state.foreground = appearance.dark
+            state.transparent = appearance.transparent
+            colourInput.value = appearance.dark
+        }
+        renderCanvas()
         for (const preset of presets ?? []) {
             const swatch = element('button', 'qrcode-sidebar-swatch')
             swatch.type = 'button'

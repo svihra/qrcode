@@ -12,6 +12,33 @@
             {{ t('qrcode', 'Used for downloaded and saved QR codes across the app.') }}
         </p>
 
+        <h3 class="qrcode-settings__subtitle">{{ t('qrcode', 'Appearance defaults') }}</h3>
+        <p class="qrcode-settings__hint">
+            {{ t('qrcode', 'Starting colours and error correction for new QR codes. You can still change them per QR code.') }}
+        </p>
+
+        <label class="qrcode-settings__checkbox">
+            <input v-model="transparent" type="checkbox">
+            {{ t('qrcode', 'Transparent background') }}
+        </label>
+
+        <div class="qrcode-settings__appearance">
+            <label class="qrcode-settings__field">
+                <span class="qrcode-settings__field-label">{{ t('qrcode', 'Foreground') }}</span>
+                <input v-model="dark" type="color" class="qrcode-settings__color">
+            </label>
+            <label v-if="!transparent" class="qrcode-settings__field">
+                <span class="qrcode-settings__field-label">{{ t('qrcode', 'Background') }}</span>
+                <input v-model="light" type="color" class="qrcode-settings__color">
+            </label>
+            <label class="qrcode-settings__field">
+                <span class="qrcode-settings__field-label">{{ t('qrcode', 'Error correction') }}</span>
+                <select v-model="errorLevel" class="qrcode-input qrcode-settings__ec">
+                    <option v-for="level in errorLevels" :key="level" :value="level">{{ level }}</option>
+                </select>
+            </label>
+        </div>
+
         <h3 class="qrcode-settings__subtitle">{{ t('qrcode', 'Colour presets') }}</h3>
         <p class="qrcode-settings__hint">
             {{ t('qrcode', 'Save named colours to apply them quickly in the generator.') }}
@@ -58,7 +85,7 @@
 import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
 
-import { DEFAULT_SIZE, SIZES } from './qr.js'
+import { DEFAULT_APPEARANCE, DEFAULT_SIZE, ERROR_LEVELS, SIZES } from './qr.js'
 import { persistSettings } from './presets.js'
 
 export default {
@@ -66,10 +93,16 @@ export default {
 
     data() {
         const configuredSize = loadState('qrcode', 'size', DEFAULT_SIZE)
+        const appearance = { ...DEFAULT_APPEARANCE, ...loadState('qrcode', 'appearance', {}) }
         return {
             presets: loadState('qrcode', 'presets', []).map((preset) => ({ ...preset })),
             sizes: SIZES,
             size: SIZES.includes(configuredSize) ? configuredSize : DEFAULT_SIZE,
+            errorLevels: ERROR_LEVELS,
+            dark: appearance.dark,
+            light: appearance.light,
+            transparent: appearance.transparent,
+            errorLevel: appearance.errorLevel,
             saving: false,
             message: '',
             error: false,
@@ -104,9 +137,19 @@ export default {
                     .map((preset) => ({ name: preset.name.trim(), color: preset.color.toLowerCase() }))
                     .filter((preset) => preset.name !== '')
                 const size = SIZES.includes(this.size) ? this.size : DEFAULT_SIZE
-                const saved = await persistSettings({ presets: cleaned, size })
+                const appearance = {
+                    dark: this.dark,
+                    light: this.light,
+                    transparent: this.transparent,
+                    errorLevel: this.errorLevel,
+                }
+                const saved = await persistSettings({ presets: cleaned, size, appearance })
                 this.presets = saved.presets
                 this.size = saved.size
+                this.dark = saved.appearance.dark
+                this.light = saved.appearance.light
+                this.transparent = saved.appearance.transparent
+                this.errorLevel = saved.appearance.errorLevel
                 this.message = t('qrcode', 'Settings saved.')
             } catch (e) {
                 this.error = true
@@ -152,6 +195,24 @@ export default {
 
 .qrcode-settings__size {
     width: 140px;
+}
+
+.qrcode-settings__ec {
+    width: 100px;
+}
+
+.qrcode-settings__checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.qrcode-settings__appearance {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-end;
 }
 
 .qrcode-settings__hint {

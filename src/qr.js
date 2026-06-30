@@ -42,6 +42,15 @@ export const DEFAULT_SIZE = 512
 
 export const TRANSPARENT = '#00000000'
 
+// Default appearance for new QR codes. Kept in sync with PresetService PHP
+// constants so the server-side fallbacks and client-side fallbacks agree.
+export const DEFAULT_APPEARANCE = {
+    dark: '#000000',
+    light: '#ffffff',
+    transparent: true,
+    errorLevel: 'M',
+}
+
 export const SHARE_TYPE_LINK = 3
 
 // All public links (share_type 3) from an OCS shares list, in order.

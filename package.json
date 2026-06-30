@@ -1,6 +1,6 @@
 {
     "name": "qrcode",
-    "version": "0.5.1",
+    "version": "0.5.2",
     "description": "QR Code app for Nextcloud",
     "license": "AGPL-3.0-or-later",
     "private": true,

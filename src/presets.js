@@ -3,7 +3,7 @@ import { generateUrl } from '@nextcloud/router'
 
 const settingsUrl = generateUrl('/apps/qrcode/presets')
 
-// The endpoint returns { presets: [...], size: <int> }.
+// The endpoint returns { presets: [...], size: <int>, appearance: {...} }.
 export async function fetchSettings() {
     const response = await axios.get(settingsUrl)
     return response.data
@@ -15,7 +15,7 @@ export async function fetchPresets() {
     return presets ?? []
 }
 
-export async function persistSettings({ presets, size }) {
-    const response = await axios.put(settingsUrl, { presets, size })
+export async function persistSettings({ presets, size, appearance }) {
+    const response = await axios.put(settingsUrl, { presets, size, appearance })
     return response.data
 }

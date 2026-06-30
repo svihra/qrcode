@@ -10,14 +10,71 @@ use OCP\IConfig;
 class PresetService {
     private const CONFIG_KEY = 'presets';
     private const SIZE_KEY = 'size';
+    private const APPEARANCE_KEY = 'appearance';
     private const COLOR_PATTERN = '/^#[0-9a-fA-F]{6}$/';
     private const MAX_PRESETS = 50;
     private const MAX_NAME_LENGTH = 64;
     public const DEFAULT_SIZE = 512;
     public const MIN_SIZE = 64;
     public const MAX_SIZE = 4096;
+    public const DEFAULT_DARK = '#000000';
+    public const DEFAULT_LIGHT = '#ffffff';
+    public const DEFAULT_TRANSPARENT = true;
+    public const DEFAULT_ERROR_LEVEL = 'M';
+    private const ERROR_LEVELS = ['L', 'M', 'Q', 'H'];
 
     public function __construct(private IConfig $config) {
+    }
+
+    /**
+     * The user's default appearance for new QR codes, with invalid or missing
+     * fields replaced by defaults.
+     *
+     * @return array{dark: string, light: string, transparent: bool, errorLevel: string}
+     */
+    public function getAppearance(string $userId): array {
+        $stored = json_decode(
+            $this->config->getUserValue($userId, Application::APP_ID, self::APPEARANCE_KEY, '{}'),
+            true,
+        );
+        return $this->sanitiseAppearance(is_array($stored) ? $stored : []);
+    }
+
+    /**
+     * @param mixed $appearance
+     * @return array{dark: string, light: string, transparent: bool, errorLevel: string}
+     */
+    public function saveAppearance(string $userId, $appearance): array {
+        $clean = $this->sanitiseAppearance(is_array($appearance) ? $appearance : []);
+        $this->config->setUserValue($userId, Application::APP_ID, self::APPEARANCE_KEY, json_encode($clean));
+        return $clean;
+    }
+
+    /**
+     * @param array<mixed> $appearance
+     * @return array{dark: string, light: string, transparent: bool, errorLevel: string}
+     */
+    private function sanitiseAppearance(array $appearance): array {
+        return [
+            'dark' => $this->validColour($appearance['dark'] ?? null, self::DEFAULT_DARK),
+            'light' => $this->validColour($appearance['light'] ?? null, self::DEFAULT_LIGHT),
+            'transparent' => isset($appearance['transparent'])
+                ? (bool)$appearance['transparent']
+                : self::DEFAULT_TRANSPARENT,
+            'errorLevel' => in_array($appearance['errorLevel'] ?? null, self::ERROR_LEVELS, true)
+                ? $appearance['errorLevel']
+                : self::DEFAULT_ERROR_LEVEL,
+        ];
+    }
+
+    /**
+     * @param mixed $colour
+     */
+    private function validColour($colour, string $fallback): string {
+        if (is_string($colour) && preg_match(self::COLOR_PATTERN, $colour) === 1) {
+            return strtolower($colour);
+        }
+        return $fallback;
     }
 
     /**
