@@ -1,0 +1,8 @@
+[main]
+host = https://app.transifex.com
+
+[o:nextcloud:p:nextcloud:r:qrcode]
+file_filter = translationfiles/<lang>/qrcode.po
+source_file = translationfiles/templates/qrcode.pot
+source_lang = en
+type = PO

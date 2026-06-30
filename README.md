@@ -8,7 +8,17 @@ A Nextcloud app to generate QR codes — and, uniquely, a QR code for any file's
 - **Share-link QR** (Files app): right-click any file → *Show QR code*. It finds or creates the file's public link and shows a scannable QR, ready to download. Password-protected links encode only the URL — never the password.
 - **Named colour presets**: define your own named colours in *Personal settings → QR Code*; they appear as one-click swatches in the generator.
 - Everything renders in the browser — no content is sent to any external service.
-- Themes with light/dark mode. Works on Nextcloud 30 through 33.
+- Themes with light/dark mode. Works on Nextcloud 30 through 34.
+
+## Translations
+
+Source strings are the English literals in the code (`t('qrcode', '…')`, `$l->t('…')`). Labels stored as data in `src/qr.js` are made extractable by `src/l10n-strings.js`, which lists each as an explicit literal `t()` call.
+
+The catalogs under `l10n/` are **generated**, not hand-edited. `translationfiles/translations.json` is the single source of truth; `translationfiles/generate.py` derives `translationfiles/templates/qrcode.pot` and every `l10n/<lang>.{js,json}`. Edit the JSON and regenerate; do not edit the catalogs directly — Transifex (`.tx/config`) owns the community round-trip and will overwrite them.
+
+```sh
+python3 translationfiles/generate.py
+```
 
 ## Build
 

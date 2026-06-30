@@ -1,0 +1,4 @@
+# Built JS bundles are not source; ignore them so stray tokens in the compiled
+# output are never mis-extracted as translatable strings.
+js/
+node_modules/

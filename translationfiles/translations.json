@@ -1,0 +1,257 @@
+{
+    "QR Code": {
+        "de": "QR-Code", "fr": "QR Code", "es": "Código QR", "sk": "QR kód", "cs": "QR kód", "pl": "Kod QR"
+    },
+    "QR code content": {
+        "de": "QR-Code-Inhalt", "fr": "Contenu du QR Code", "es": "Contenido del código QR", "sk": "Obsah QR kódu", "cs": "Obsah QR kódu", "pl": "Zawartość kodu QR"
+    },
+    "Type": {
+        "de": "Typ", "fr": "Type", "es": "Tipo", "sk": "Typ", "cs": "Typ", "pl": "Typ"
+    },
+    "URL": {
+        "de": "URL", "fr": "URL", "es": "URL", "sk": "URL", "cs": "URL", "pl": "URL"
+    },
+    "Text": {
+        "de": "Text", "fr": "Texte", "es": "Texto", "sk": "Text", "cs": "Text", "pl": "Tekst"
+    },
+    "Email": {
+        "de": "E-Mail", "fr": "Courriel", "es": "Correo electrónico", "sk": "E-mail", "cs": "E-mail", "pl": "E-mail"
+    },
+    "SMS": {
+        "de": "SMS", "fr": "SMS", "es": "SMS", "sk": "SMS", "cs": "SMS", "pl": "SMS"
+    },
+    "Location": {
+        "de": "Standort", "fr": "Emplacement", "es": "Ubicación", "sk": "Poloha", "cs": "Poloha", "pl": "Lokalizacja"
+    },
+    "Wi-Fi": {
+        "de": "WLAN", "fr": "Wi-Fi", "es": "Wi-Fi", "sk": "Wi-Fi", "cs": "Wi-Fi", "pl": "Wi-Fi"
+    },
+    "Contact": {
+        "de": "Kontakt", "fr": "Contact", "es": "Contacto", "sk": "Kontakt", "cs": "Kontakt", "pl": "Kontakt"
+    },
+    "Address": {
+        "de": "Adresse", "fr": "Adresse", "es": "Dirección", "sk": "Adresa", "cs": "Adresa", "pl": "Adres"
+    },
+    "Subject": {
+        "de": "Betreff", "fr": "Objet", "es": "Asunto", "sk": "Predmet", "cs": "Předmět", "pl": "Temat"
+    },
+    "Body": {
+        "de": "Nachrichtentext", "fr": "Corps du message", "es": "Cuerpo", "sk": "Telo správy", "cs": "Tělo zprávy", "pl": "Treść"
+    },
+    "Phone number": {
+        "de": "Telefonnummer", "fr": "Numéro de téléphone", "es": "Número de teléfono", "sk": "Telefónne číslo", "cs": "Telefonní číslo", "pl": "Numer telefonu"
+    },
+    "Message": {
+        "de": "Nachricht", "fr": "Message", "es": "Mensaje", "sk": "Správa", "cs": "Zpráva", "pl": "Wiadomość"
+    },
+    "Latitude": {
+        "de": "Breitengrad", "fr": "Latitude", "es": "Latitud", "sk": "Zemepisná šírka", "cs": "Zeměpisná šířka", "pl": "Szerokość geograficzna"
+    },
+    "Longitude": {
+        "de": "Längengrad", "fr": "Longitude", "es": "Longitud", "sk": "Zemepisná dĺžka", "cs": "Zeměpisná délka", "pl": "Długość geograficzna"
+    },
+    "Network name (SSID)": {
+        "de": "Netzwerkname (SSID)", "fr": "Nom du réseau (SSID)", "es": "Nombre de red (SSID)", "sk": "Názov siete (SSID)", "cs": "Název sítě (SSID)", "pl": "Nazwa sieci (SSID)"
+    },
+    "Password": {
+        "de": "Passwort", "fr": "Mot de passe", "es": "Contraseña", "sk": "Heslo", "cs": "Heslo", "pl": "Hasło"
+    },
+    "Security": {
+        "de": "Sicherheit", "fr": "Sécurité", "es": "Seguridad", "sk": "Zabezpečenie", "cs": "Zabezpečení", "pl": "Zabezpieczenia"
+    },
+    "Hidden network": {
+        "de": "Verstecktes Netzwerk", "fr": "Réseau masqué", "es": "Red oculta", "sk": "Skrytá sieť", "cs": "Skrytá síť", "pl": "Sieć ukryta"
+    },
+    "First name": {
+        "de": "Vorname", "fr": "Prénom", "es": "Nombre", "sk": "Meno", "cs": "Jméno", "pl": "Imię"
+    },
+    "Last name": {
+        "de": "Nachname", "fr": "Nom de famille", "es": "Apellidos", "sk": "Priezvisko", "cs": "Příjmení", "pl": "Nazwisko"
+    },
+    "Organisation": {
+        "de": "Organisation", "fr": "Organisation", "es": "Organización", "sk": "Organizácia", "cs": "Organizace", "pl": "Organizacja"
+    },
+    "Website": {
+        "de": "Webseite", "fr": "Site web", "es": "Sitio web", "sk": "Webová stránka", "cs": "Webová stránka", "pl": "Strona internetowa"
+    },
+    "Appearance": {
+        "de": "Darstellung", "fr": "Apparence", "es": "Apariencia", "sk": "Vzhľad", "cs": "Vzhled", "pl": "Wygląd"
+    },
+    "Foreground": {
+        "de": "Vordergrund", "fr": "Premier plan", "es": "Primer plano", "sk": "Popredie", "cs": "Popředí", "pl": "Pierwszy plan"
+    },
+    "Background": {
+        "de": "Hintergrund", "fr": "Arrière-plan", "es": "Fondo", "sk": "Pozadie", "cs": "Pozadí", "pl": "Tło"
+    },
+    "Foreground colour": {
+        "de": "Vordergrundfarbe", "fr": "Couleur de premier plan", "es": "Color de primer plano", "sk": "Farba popredia", "cs": "Barva popředí", "pl": "Kolor pierwszego planu"
+    },
+    "Background colour": {
+        "de": "Hintergrundfarbe", "fr": "Couleur d'arrière-plan", "es": "Color de fondo", "sk": "Farba pozadia", "cs": "Barva pozadí", "pl": "Kolor tła"
+    },
+    "Transparent background": {
+        "de": "Transparenter Hintergrund", "fr": "Arrière-plan transparent", "es": "Fondo transparente", "sk": "Priehľadné pozadie", "cs": "Průhledné pozadí", "pl": "Przezroczyste tło"
+    },
+    "Output": {
+        "de": "Ausgabe", "fr": "Sortie", "es": "Salida", "sk": "Výstup", "cs": "Výstup", "pl": "Wyjście"
+    },
+    "Error correction": {
+        "de": "Fehlerkorrektur", "fr": "Correction d'erreurs", "es": "Corrección de errores", "sk": "Korekcia chýb", "cs": "Korekce chyb", "pl": "Korekcja błędów"
+    },
+    "Low — 7% recovery": {
+        "de": "Niedrig — 7 % Wiederherstellung", "fr": "Faible — 7 % de récupération", "es": "Baja — 7 % de recuperación", "sk": "Nízka — 7 % obnovenia", "cs": "Nízká — 7 % obnovení", "pl": "Niska — 7% odzyskiwania"
+    },
+    "Medium — 15% recovery": {
+        "de": "Mittel — 15 % Wiederherstellung", "fr": "Moyenne — 15 % de récupération", "es": "Media — 15 % de recuperación", "sk": "Stredná — 15 % obnovenia", "cs": "Střední — 15 % obnovení", "pl": "Średnia — 15% odzyskiwania"
+    },
+    "Quartile — 25% recovery": {
+        "de": "Quartil — 25 % Wiederherstellung", "fr": "Quartile — 25 % de récupération", "es": "Cuartil — 25 % de recuperación", "sk": "Kvartil — 25 % obnovenia", "cs": "Kvartil — 25 % obnovení", "pl": "Kwartyl — 25% odzyskiwania"
+    },
+    "High — 30% recovery": {
+        "de": "Hoch — 30 % Wiederherstellung", "fr": "Élevée — 30 % de récupération", "es": "Alta — 30 % de recuperación", "sk": "Vysoká — 30 % obnovenia", "cs": "Vysoká — 30 % obnovení", "pl": "Wysoka — 30% odzyskiwania"
+    },
+    "Size": {
+        "de": "Größe", "fr": "Taille", "es": "Tamaño", "sk": "Veľkosť", "cs": "Velikost", "pl": "Rozmiar"
+    },
+    "Enter content to generate a QR code.": {
+        "de": "Inhalt eingeben, um einen QR-Code zu erzeugen.", "fr": "Saisissez du contenu pour générer un QR Code.", "es": "Introduzca contenido para generar un código QR.", "sk": "Zadajte obsah na vygenerovanie QR kódu.", "cs": "Zadejte obsah pro vygenerování QR kódu.", "pl": "Wprowadź treść, aby wygenerować kod QR."
+    },
+    "QR code preview": {
+        "de": "QR-Code-Vorschau", "fr": "Aperçu du QR Code", "es": "Vista previa del código QR", "sk": "Náhľad QR kódu", "cs": "Náhled QR kódu", "pl": "Podgląd kodu QR"
+    },
+    "Download PNG": {
+        "de": "PNG herunterladen", "fr": "Télécharger en PNG", "es": "Descargar PNG", "sk": "Stiahnuť PNG", "cs": "Stáhnout PNG", "pl": "Pobierz PNG"
+    },
+    "Download SVG": {
+        "de": "SVG herunterladen", "fr": "Télécharger en SVG", "es": "Descargar SVG", "sk": "Stiahnuť SVG", "cs": "Stáhnout SVG", "pl": "Pobierz SVG"
+    },
+    "Save to Files…": {
+        "de": "In Dateien speichern …", "fr": "Enregistrer dans Fichiers…", "es": "Guardar en Archivos…", "sk": "Uložiť do Súborov…", "cs": "Uložit do Souborů…", "pl": "Zapisz w Plikach…"
+    },
+    "Save the QR code to your Files": {
+        "de": "Den QR-Code in deinen Dateien speichern", "fr": "Enregistrer le QR Code dans vos Fichiers", "es": "Guardar el código QR en sus Archivos", "sk": "Uložiť QR kód do vašich Súborov", "cs": "Uložit QR kód do vašich Souborů", "pl": "Zapisz kod QR w swoich Plikach"
+    },
+    "Save to Files": {
+        "de": "In Dateien speichern", "fr": "Enregistrer dans Fichiers", "es": "Guardar en Archivos", "sk": "Uložiť do Súborov", "cs": "Uložit do Souborů", "pl": "Zapisz w Plikach"
+    },
+    "Filename": {
+        "de": "Dateiname", "fr": "Nom de fichier", "es": "Nombre de archivo", "sk": "Názov súboru", "cs": "Název souboru", "pl": "Nazwa pliku"
+    },
+    "Format": {
+        "de": "Format", "fr": "Format", "es": "Formato", "sk": "Formát", "cs": "Formát", "pl": "Format"
+    },
+    "Destination": {
+        "de": "Ziel", "fr": "Destination", "es": "Destino", "sk": "Cieľ", "cs": "Cíl", "pl": "Miejsce docelowe"
+    },
+    "Destination folder": {
+        "de": "Zielordner", "fr": "Dossier de destination", "es": "Carpeta de destino", "sk": "Cieľový priečinok", "cs": "Cílová složka", "pl": "Folder docelowy"
+    },
+    "Choose…": {
+        "de": "Auswählen …", "fr": "Choisir…", "es": "Elegir…", "sk": "Vybrať…", "cs": "Vybrat…", "pl": "Wybierz…"
+    },
+    "Cancel": {
+        "de": "Abbrechen", "fr": "Annuler", "es": "Cancelar", "sk": "Zrušiť", "cs": "Zrušit", "pl": "Anuluj"
+    },
+    "Save": {
+        "de": "Speichern", "fr": "Enregistrer", "es": "Guardar", "sk": "Uložiť", "cs": "Uložit", "pl": "Zapisz"
+    },
+    "Please enter a filename.": {
+        "de": "Bitte einen Dateinamen eingeben.", "fr": "Veuillez saisir un nom de fichier.", "es": "Introduzca un nombre de archivo.", "sk": "Zadajte názov súboru.", "cs": "Zadejte název souboru.", "pl": "Wprowadź nazwę pliku."
+    },
+    "Saved {filename} to your Files.": {
+        "de": "{filename} in deinen Dateien gespeichert.", "fr": "{filename} enregistré dans vos Fichiers.", "es": "{filename} guardado en sus Archivos.", "sk": "{filename} uložené do vašich Súborov.", "cs": "{filename} uloženo do vašich Souborů.", "pl": "Zapisano {filename} w Twoich Plikach."
+    },
+    "Could not save the QR code: {message}": {
+        "de": "QR-Code konnte nicht gespeichert werden: {message}", "fr": "Impossible d'enregistrer le QR Code : {message}", "es": "No se pudo guardar el código QR: {message}", "sk": "QR kód sa nepodarilo uložiť: {message}", "cs": "QR kód se nepodařilo uložit: {message}", "pl": "Nie można zapisać kodu QR: {message}"
+    },
+    "Could not generate a QR code: {message}": {
+        "de": "QR-Code konnte nicht erzeugt werden: {message}", "fr": "Impossible de générer le QR Code : {message}", "es": "No se pudo generar el código QR: {message}", "sk": "QR kód sa nepodarilo vygenerovať: {message}", "cs": "QR kód se nepodařilo vygenerovat: {message}", "pl": "Nie można wygenerować kodu QR: {message}"
+    },
+    "Colour presets": {
+        "de": "Farbvorlagen", "fr": "Préréglages de couleur", "es": "Ajustes de color", "sk": "Predvoľby farieb", "cs": "Předvolby barev", "pl": "Ustawienia kolorów"
+    },
+    "Apply preset {name}": {
+        "de": "Vorlage {name} anwenden", "fr": "Appliquer le préréglage {name}", "es": "Aplicar el ajuste {name}", "sk": "Použiť predvoľbu {name}", "cs": "Použít předvolbu {name}", "pl": "Zastosuj ustawienie {name}"
+    },
+    "Default QR size (px)": {
+        "de": "Standard-QR-Größe (px)", "fr": "Taille de QR par défaut (px)", "es": "Tamaño de QR predeterminado (px)", "sk": "Predvolená veľkosť QR (px)", "cs": "Výchozí velikost QR (px)", "pl": "Domyślny rozmiar QR (px)"
+    },
+    "Used for downloaded and saved QR codes across the app.": {
+        "de": "Wird für heruntergeladene und gespeicherte QR-Codes in der gesamten App verwendet.", "fr": "Utilisé pour les QR Codes téléchargés et enregistrés dans toute l'application.", "es": "Se usa para los códigos QR descargados y guardados en toda la aplicación.", "sk": "Použité pre stiahnuté a uložené QR kódy v celej aplikácii.", "cs": "Použito pro stažené a uložené QR kódy v celé aplikaci.", "pl": "Używany dla pobranych i zapisanych kodów QR w całej aplikacji."
+    },
+    "Appearance defaults": {
+        "de": "Standarddarstellung", "fr": "Apparence par défaut", "es": "Apariencia predeterminada", "sk": "Predvolený vzhľad", "cs": "Výchozí vzhled", "pl": "Domyślny wygląd"
+    },
+    "Transparency and error correction for new QR codes. The starting colours come from the default preset. You can still change them per QR code.": {
+        "de": "Transparenz und Fehlerkorrektur für neue QR-Codes. Die Anfangsfarben stammen aus der Standardvorlage. Du kannst sie pro QR-Code weiterhin ändern.", "fr": "Transparence et correction d'erreurs pour les nouveaux QR Codes. Les couleurs initiales proviennent du préréglage par défaut. Vous pouvez toujours les modifier pour chaque QR Code.", "es": "Transparencia y corrección de errores para los nuevos códigos QR. Los colores iniciales provienen del ajuste predeterminado. Aún puede cambiarlos en cada código QR.", "sk": "Priehľadnosť a korekcia chýb pre nové QR kódy. Počiatočné farby pochádzajú z predvolenej predvoľby. Stále ich môžete zmeniť pre každý QR kód.", "cs": "Průhlednost a korekce chyb pro nové QR kódy. Počáteční barvy pocházejí z výchozí předvolby. Stále je můžete změnit pro každý QR kód.", "pl": "Przezroczystość i korekcja błędów dla nowych kodów QR. Kolory początkowe pochodzą z domyślnego ustawienia. Nadal możesz je zmieniać dla każdego kodu QR."
+    },
+    "Named foreground and background colours. The default preset sets the starting colours for new QR codes.": {
+        "de": "Benannte Vordergrund- und Hintergrundfarben. Die Standardvorlage legt die Anfangsfarben für neue QR-Codes fest.", "fr": "Couleurs de premier plan et d'arrière-plan nommées. Le préréglage par défaut définit les couleurs initiales des nouveaux QR Codes.", "es": "Colores de primer plano y de fondo con nombre. El ajuste predeterminado establece los colores iniciales de los nuevos códigos QR.", "sk": "Pomenované farby popredia a pozadia. Predvolená predvoľba nastavuje počiatočné farby pre nové QR kódy.", "cs": "Pojmenované barvy popředí a pozadí. Výchozí předvolba nastavuje počáteční barvy pro nové QR kódy.", "pl": "Nazwane kolory pierwszego planu i tła. Domyślne ustawienie określa kolory początkowe dla nowych kodów QR."
+    },
+    "Preset name": {
+        "de": "Vorlagenname", "fr": "Nom du préréglage", "es": "Nombre del ajuste", "sk": "Názov predvoľby", "cs": "Název předvolby", "pl": "Nazwa ustawienia"
+    },
+    "Foreground for {name}": {
+        "de": "Vordergrund für {name}", "fr": "Premier plan pour {name}", "es": "Primer plano de {name}", "sk": "Popredie pre {name}", "cs": "Popředí pro {name}", "pl": "Pierwszy plan dla {name}"
+    },
+    "Background for {name}": {
+        "de": "Hintergrund für {name}", "fr": "Arrière-plan pour {name}", "es": "Fondo de {name}", "sk": "Pozadie pre {name}", "cs": "Pozadí pro {name}", "pl": "Tło dla {name}"
+    },
+    "Set {name} as default": {
+        "de": "{name} als Standard festlegen", "fr": "Définir {name} par défaut", "es": "Establecer {name} como predeterminado", "sk": "Nastaviť {name} ako predvolené", "cs": "Nastavit {name} jako výchozí", "pl": "Ustaw {name} jako domyślne"
+    },
+    "Use as default": {
+        "de": "Als Standard verwenden", "fr": "Utiliser par défaut", "es": "Usar como predeterminado", "sk": "Použiť ako predvolené", "cs": "Použít jako výchozí", "pl": "Użyj jako domyślne"
+    },
+    "Delete preset {name}": {
+        "de": "Vorlage {name} löschen", "fr": "Supprimer le préréglage {name}", "es": "Eliminar el ajuste {name}", "sk": "Odstrániť predvoľbu {name}", "cs": "Odstranit předvolbu {name}", "pl": "Usuń ustawienie {name}"
+    },
+    "Delete": {
+        "de": "Löschen", "fr": "Supprimer", "es": "Eliminar", "sk": "Odstrániť", "cs": "Odstranit", "pl": "Usuń"
+    },
+    "Add preset": {
+        "de": "Vorlage hinzufügen", "fr": "Ajouter un préréglage", "es": "Añadir ajuste", "sk": "Pridať predvoľbu", "cs": "Přidat předvolbu", "pl": "Dodaj ustawienie"
+    },
+    "Saving…": {
+        "de": "Wird gespeichert …", "fr": "Enregistrement…", "es": "Guardando…", "sk": "Ukladá sa…", "cs": "Ukládání…", "pl": "Zapisywanie…"
+    },
+    "Settings saved.": {
+        "de": "Einstellungen gespeichert.", "fr": "Paramètres enregistrés.", "es": "Configuración guardada.", "sk": "Nastavenia uložené.", "cs": "Nastavení uloženo.", "pl": "Ustawienia zapisane."
+    },
+    "Could not save settings.": {
+        "de": "Einstellungen konnten nicht gespeichert werden.", "fr": "Impossible d'enregistrer les paramètres.", "es": "No se pudo guardar la configuración.", "sk": "Nastavenia sa nepodarilo uložiť.", "cs": "Nastavení se nepodařilo uložit.", "pl": "Nie można zapisać ustawień."
+    },
+    "preset": {
+        "de": "Vorlage", "fr": "préréglage", "es": "ajuste", "sk": "predvoľba", "cs": "předvolba", "pl": "ustawienie"
+    },
+    "Colour": {
+        "de": "Farbe", "fr": "Couleur", "es": "Color", "sk": "Farba", "cs": "Barva", "pl": "Kolor"
+    },
+    "Internal link": {
+        "de": "Interner Link", "fr": "Lien interne", "es": "Enlace interno", "sk": "Interný odkaz", "cs": "Interní odkaz", "pl": "Łącze wewnętrzne"
+    },
+    "Public link": {
+        "de": "Öffentlicher Link", "fr": "Lien public", "es": "Enlace público", "sk": "Verejný odkaz", "cs": "Veřejný odkaz", "pl": "Łącze publiczne"
+    },
+    "Link type": {
+        "de": "Linktyp", "fr": "Type de lien", "es": "Tipo de enlace", "sk": "Typ odkazu", "cs": "Typ odkazu", "pl": "Typ łącza"
+    },
+    "Choose which public link": {
+        "de": "Öffentlichen Link auswählen", "fr": "Choisir le lien public", "es": "Elegir qué enlace público", "sk": "Vyberte verejný odkaz", "cs": "Vyberte veřejný odkaz", "pl": "Wybierz łącze publiczne"
+    },
+    "Looking for public links…": {
+        "de": "Suche nach öffentlichen Links …", "fr": "Recherche de liens publics…", "es": "Buscando enlaces públicos…", "sk": "Hľadajú sa verejné odkazy…", "cs": "Hledají se veřejné odkazy…", "pl": "Wyszukiwanie łączy publicznych…"
+    },
+    "This file has no public link. Create one in the Share link section above, then reopen this panel.": {
+        "de": "Diese Datei hat keinen öffentlichen Link. Erstelle oben im Abschnitt „Link teilen“ einen und öffne dann dieses Bedienfeld erneut.", "fr": "Ce fichier n'a aucun lien public. Créez-en un dans la section « Lien de partage » ci-dessus, puis rouvrez ce panneau.", "es": "Este archivo no tiene ningún enlace público. Cree uno en la sección «Compartir enlace» de arriba y vuelva a abrir este panel.", "sk": "Tento súbor nemá žiadny verejný odkaz. Vytvorte ho v časti „Zdieľať odkaz“ vyššie a potom znova otvorte tento panel.", "cs": "Tento soubor nemá žádný veřejný odkaz. Vytvořte jej v části „Sdílet odkaz“ výše a poté tento panel znovu otevřete.", "pl": "Ten plik nie ma łącza publicznego. Utwórz je w sekcji „Udostępnij łącze” powyżej, a następnie otwórz ten panel ponownie."
+    },
+    "The checkered backing is preview only. The saved file keeps your colours on a transparent background.": {
+        "de": "Der Karohintergrund dient nur der Vorschau. Die gespeicherte Datei behält deine Farben auf transparentem Hintergrund.", "fr": "L'arrière-plan en damier n'est qu'un aperçu. Le fichier enregistré conserve vos couleurs sur un fond transparent.", "es": "El fondo a cuadros es solo una vista previa. El archivo guardado mantiene sus colores sobre un fondo transparente.", "sk": "Šachovnicové pozadie je len náhľad. Uložený súbor zachováva vaše farby na priehľadnom pozadí.", "cs": "Šachovnicové pozadí je pouze náhled. Uložený soubor zachová vaše barvy na průhledném pozadí.", "pl": "Szachownicowe tło to tylko podgląd. Zapisany plik zachowuje Twoje kolory na przezroczystym tle."
+    },
+    "Could not load public links: {message}": {
+        "de": "Öffentliche Links konnten nicht geladen werden: {message}", "fr": "Impossible de charger les liens publics : {message}", "es": "No se pudieron cargar los enlaces públicos: {message}", "sk": "Verejné odkazy sa nepodarilo načítať: {message}", "cs": "Veřejné odkazy se nepodařilo načíst: {message}", "pl": "Nie można załadować łączy publicznych: {message}"
+    },
+    "Link {n}": {
+        "de": "Link {n}", "fr": "Lien {n}", "es": "Enlace {n}", "sk": "Odkaz {n}", "cs": "Odkaz {n}", "pl": "Łącze {n}"
+    }
+}

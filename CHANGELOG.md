@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.7.0] - 2026-06-30
+
+### Added
+
+- Translations for German, French, Spanish, Slovak, Czech, and Polish. The content-type and field labels stored as data in the generator are now extractable through a dedicated string registry, so the type dropdown and form labels translate too. Transifex scaffolding (`.tx/config`, `.l10nignore`, `qrcode.pot`) is in place for future community translations.
+
 ## [0.6.0] - 2026-06-30
 
 ### Changed

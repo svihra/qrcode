@@ -1,0 +1,263 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: QR Code\n"
+"Report-Msgid-Bugs-To: \n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+msgid "QR Code"
+msgstr ""
+
+msgid "QR code content"
+msgstr ""
+
+msgid "Type"
+msgstr ""
+
+msgid "URL"
+msgstr ""
+
+msgid "Text"
+msgstr ""
+
+msgid "Email"
+msgstr ""
+
+msgid "SMS"
+msgstr ""
+
+msgid "Location"
+msgstr ""
+
+msgid "Wi-Fi"
+msgstr ""
+
+msgid "Contact"
+msgstr ""
+
+msgid "Address"
+msgstr ""
+
+msgid "Subject"
+msgstr ""
+
+msgid "Body"
+msgstr ""
+
+msgid "Phone number"
+msgstr ""
+
+msgid "Message"
+msgstr ""
+
+msgid "Latitude"
+msgstr ""
+
+msgid "Longitude"
+msgstr ""
+
+msgid "Network name (SSID)"
+msgstr ""
+
+msgid "Password"
+msgstr ""
+
+msgid "Security"
+msgstr ""
+
+msgid "Hidden network"
+msgstr ""
+
+msgid "First name"
+msgstr ""
+
+msgid "Last name"
+msgstr ""
+
+msgid "Organisation"
+msgstr ""
+
+msgid "Website"
+msgstr ""
+
+msgid "Appearance"
+msgstr ""
+
+msgid "Foreground"
+msgstr ""
+
+msgid "Background"
+msgstr ""
+
+msgid "Foreground colour"
+msgstr ""
+
+msgid "Background colour"
+msgstr ""
+
+msgid "Transparent background"
+msgstr ""
+
+msgid "Output"
+msgstr ""
+
+msgid "Error correction"
+msgstr ""
+
+msgid "Low — 7% recovery"
+msgstr ""
+
+msgid "Medium — 15% recovery"
+msgstr ""
+
+msgid "Quartile — 25% recovery"
+msgstr ""
+
+msgid "High — 30% recovery"
+msgstr ""
+
+msgid "Size"
+msgstr ""
+
+msgid "Enter content to generate a QR code."
+msgstr ""
+
+msgid "QR code preview"
+msgstr ""
+
+msgid "Download PNG"
+msgstr ""
+
+msgid "Download SVG"
+msgstr ""
+
+msgid "Save to Files…"
+msgstr ""
+
+msgid "Save the QR code to your Files"
+msgstr ""
+
+msgid "Save to Files"
+msgstr ""
+
+msgid "Filename"
+msgstr ""
+
+msgid "Format"
+msgstr ""
+
+msgid "Destination"
+msgstr ""
+
+msgid "Destination folder"
+msgstr ""
+
+msgid "Choose…"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Please enter a filename."
+msgstr ""
+
+msgid "Saved {filename} to your Files."
+msgstr ""
+
+msgid "Could not save the QR code: {message}"
+msgstr ""
+
+msgid "Could not generate a QR code: {message}"
+msgstr ""
+
+msgid "Colour presets"
+msgstr ""
+
+msgid "Apply preset {name}"
+msgstr ""
+
+msgid "Default QR size (px)"
+msgstr ""
+
+msgid "Used for downloaded and saved QR codes across the app."
+msgstr ""
+
+msgid "Appearance defaults"
+msgstr ""
+
+msgid "Transparency and error correction for new QR codes. The starting colours come from the default preset. You can still change them per QR code."
+msgstr ""
+
+msgid "Named foreground and background colours. The default preset sets the starting colours for new QR codes."
+msgstr ""
+
+msgid "Preset name"
+msgstr ""
+
+msgid "Foreground for {name}"
+msgstr ""
+
+msgid "Background for {name}"
+msgstr ""
+
+msgid "Set {name} as default"
+msgstr ""
+
+msgid "Use as default"
+msgstr ""
+
+msgid "Delete preset {name}"
+msgstr ""
+
+msgid "Delete"
+msgstr ""
+
+msgid "Add preset"
+msgstr ""
+
+msgid "Saving…"
+msgstr ""
+
+msgid "Settings saved."
+msgstr ""
+
+msgid "Could not save settings."
+msgstr ""
+
+msgid "preset"
+msgstr ""
+
+msgid "Colour"
+msgstr ""
+
+msgid "Internal link"
+msgstr ""
+
+msgid "Public link"
+msgstr ""
+
+msgid "Link type"
+msgstr ""
+
+msgid "Choose which public link"
+msgstr ""
+
+msgid "Looking for public links…"
+msgstr ""
+
+msgid "This file has no public link. Create one in the Share link section above, then reopen this panel."
+msgstr ""
+
+msgid "The checkered backing is preview only. The saved file keeps your colours on a transparent background."
+msgstr ""
+
+msgid "Could not load public links: {message}"
+msgstr ""
+
+msgid "Link {n}"
+msgstr ""
+
