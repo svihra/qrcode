@@ -3,20 +3,25 @@
       xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
     <id>qrcode</id>
     <name>QR Code</name>
-    <summary>Generate QR codes, including for public share links</summary>
+    <summary>Generate styled QR codes, including for file links</summary>
     <description><![CDATA[
-Generate QR codes inside Nextcloud.
+Generate styled QR codes inside Nextcloud.
 
-- A generator page: encode any URL or text (more types coming), choose colours, error-correction level, size and PNG/SVG output, with a transparent background by default.
-- From the Files app: show a QR code for a file's public share link, ready to scan.
+- Generator page: encode a URL, text, email, SMS, location, Wi-Fi, or a contact (vCard). Choose colours, transparency, error-correction level and size; download as PNG or SVG, or save straight into your Files.
+- Files sharing sidebar: a QR code for a file's internal link or one of its existing public links, using your colours and presets. It is read-only and never creates a share.
+- Save reusable colour presets and appearance defaults in Personal settings.
 
-QR codes are rendered entirely in your browser; nothing is sent to an external service.
+QR codes render entirely in your browser; nothing is sent to an external service. Available in English, German, French, Spanish, Slovak, Czech and Polish.
     ]]></description>
     <version>0.7.0</version>
     <licence>agpl</licence>
     <author>Peter Svihra</author>
     <namespace>QrCode</namespace>
     <category>tools</category>
+    <website>https://github.com/svihra/qrcode</website>
+    <bugs>https://github.com/svihra/qrcode/issues</bugs>
+    <repository type="git">https://github.com/svihra/qrcode.git</repository>
+    <screenshot>https://raw.githubusercontent.com/svihra/qrcode/main/screenshots/generator.png</screenshot>
     <dependencies>
         <nextcloud min-version="30" max-version="34"/>
     </dependencies>

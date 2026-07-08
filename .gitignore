@@ -3,3 +3,7 @@ js/
 vendor/
 .DS_Store
 *.log
+
+# signing key — never commit
+*.key
+qrcode.csr
