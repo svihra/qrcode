@@ -64,6 +64,25 @@ jobs:
               with:
                   files: ${{ env.APP_ID }}.tar.gz
 
+            - name: Register app on the App Store (first release; idempotent for the same certificate)
+              env:
+                  APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+                  APP_STORE_TOKEN: ${{ secrets.APP_STORE_TOKEN }}
+              run: |
+                  key="$RUNNER_TEMP/register.key"
+                  umask 077
+                  printf '%s' "$APP_PRIVATE_KEY" > "$key"
+                  idsig="$(printf '%s' "$APP_ID" | openssl dgst -sha512 -sign "$key" | openssl base64 -A)"
+                  rm -f "$key"
+                  curl -sfL "https://raw.githubusercontent.com/nextcloud/app-certificate-requests/master/${APP_ID}/${APP_ID}.crt" -o "$RUNNER_TEMP/${APP_ID}.crt"
+                  cert="$(python3 -c "import json,sys;print(json.dumps(open(sys.argv[1]).read()))" "$RUNNER_TEMP/${APP_ID}.crt")"
+                  code=$(curl -sS -o /tmp/register-resp.txt -w '%{http_code}' -X POST https://apps.nextcloud.com/api/v1/apps \
+                      -H "Authorization: Token ${APP_STORE_TOKEN}" \
+                      -H "Content-Type: application/json" \
+                      -d "{\"certificate\": ${cert}, \"signature\": \"${idsig}\"}")
+                  echo "Register HTTP ${code}"; cat /tmp/register-resp.txt; echo
+                  [ "${code}" = "201" ] || [ "${code}" = "204" ]
+
             - name: Publish to Nextcloud App Store
               env:
                   APP_STORE_TOKEN: ${{ secrets.APP_STORE_TOKEN }}
