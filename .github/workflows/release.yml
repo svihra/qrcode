@@ -69,7 +69,10 @@ jobs:
                   APP_STORE_TOKEN: ${{ secrets.APP_STORE_TOKEN }}
               run: |
                   download="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${APP_ID}.tar.gz"
-                  curl -fsS -X POST https://apps.nextcloud.com/api/v1/apps/releases \
+                  code=$(curl -sS -o /tmp/appstore-resp.txt -w '%{http_code}' -X POST https://apps.nextcloud.com/api/v1/apps/releases \
                       -H "Authorization: Token ${APP_STORE_TOKEN}" \
                       -H "Content-Type: application/json" \
-                      -d "{\"download\": \"${download}\", \"signature\": \"${SIGNATURE}\"}"
+                      -d "{\"download\": \"${download}\", \"signature\": \"${SIGNATURE}\"}")
+                  echo "App Store API HTTP ${code}"
+                  echo "Response body:"; cat /tmp/appstore-resp.txt; echo
+                  [ "${code}" -ge 200 ] && [ "${code}" -lt 300 ]
