@@ -221,9 +221,10 @@ function buildSection(el, fileInfo) {
         const seq = (state.fetchSeq += 1)
         const path = filePath(fileInfo)
         let links
+        let hiddenCount = 0
         let failure = null
         try {
-            links = await fetchPublicLinks(path, fileInfo.id)
+            ({ links, hiddenCount } = await fetchPublicLinks(path, fileInfo.id))
         } catch (e) {
             failure = e
         }
@@ -241,6 +242,10 @@ function buildSection(el, fileInfo) {
             return
         }
         state.publicLinks = links
+        if (!state.publicLinks.length && hiddenCount > 0) {
+            setStatus(t(APP_ID, 'This file has a public link, but only its owner can see the address.'))
+            return
+        }
         if (!state.publicLinks.length) {
             // With Unified Sharing on, the Share button replaces the Share link section.
             setStatus(unifiedSharingAvailable()

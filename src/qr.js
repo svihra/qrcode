@@ -70,9 +70,24 @@ export const DEFAULT_PRESET = {
 
 export const SHARE_TYPE_LINK = 3
 
-// All public links (share_type 3) from an OCS shares list, in order.
+// Only an absolute http(s) URL with a host may become a QR code or a link choice.
+export function isWebUrl(value) {
+    return typeof value === 'string' && /^https?:\/\/[^\s/?#]/i.test(value)
+}
+
+function linkShares(shares) {
+    return (shares ?? []).filter((share) => Number(share?.share_type) === SHARE_TYPE_LINK)
+}
+
+// Public links (share_type 3) from an OCS shares list that carry a usable URL, in order.
 export function publicLinks(shares = []) {
-    return shares.filter((share) => Number(share.share_type) === SHARE_TYPE_LINK)
+    return linkShares(shares).filter((share) => isWebUrl(share.url))
+}
+
+// Link shares whose address the server withholds. Nextcloud 35 sends a user
+// who did not create the link url null and token "".
+export function hiddenPublicLinks(shares = []) {
+    return linkShares(shares).filter((share) => !isWebUrl(share.url))
 }
 
 // Unified Sharing API (Nextcloud 35, system config sharing.unified_api_enable).
@@ -111,8 +126,10 @@ export function unifiedPublicLinks(shares = [], linkFor = (token) => token) {
                 continue
             }
             const serverUrl = recipient.secret.url
-            const url = typeof serverUrl === 'string' && /^https?:\/\//i.test(serverUrl) ? serverUrl : linkFor(token)
-            links.push({ url, label, token })
+            const url = isWebUrl(serverUrl) ? serverUrl : linkFor(token)
+            if (isWebUrl(url)) {
+                links.push({ url, label, token })
+            }
         }
     }
     return links

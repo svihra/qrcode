@@ -258,6 +258,9 @@ msgstr ""
 msgid "This file has no public link. Create one with the Share button above and choose “Anyone”, then reopen this panel."
 msgstr ""
 
+msgid "This file has a public link, but only its owner can see the address."
+msgstr ""
+
 msgid "The checkered backing is preview only. The saved file keeps your colours on a transparent background."
 msgstr ""
 

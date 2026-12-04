@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 
 import {
     hasNodeShareSource,
+    hiddenPublicLinks,
+    isWebUrl,
     LABEL_PROPERTY,
     mergePublicLinks,
     publicLinks,
@@ -27,6 +29,29 @@ assert.equal(links[1].url, 'http://nc/s/b')
 assert.equal(publicLinks([{ share_type: 0 }]).length, 0)
 assert.equal(publicLinks([]).length, 0)
 assert.equal(publicLinks().length, 0)
+assert.deepEqual(hiddenPublicLinks([{ share_type: 0 }]), [])
+assert.deepEqual(hiddenPublicLinks(), [])
+
+// Only a link share with an absolute http(s) URL is offered. Nextcloud 35 sends
+// a user who did not create the link url null and token ""; those, and URLs of
+// another scheme or without a host, count as hidden instead.
+const ownerOnly = { id: '1', share_type: 3, token: '', url: null }
+const otherScheme = { id: '2', share_type: 3, token: 'Tok2', url: 'javascript:alert(1)' }
+const relative = { id: '3', share_type: 3, token: 'Tok3', url: '/s/Tok3' }
+const noHost = { id: '4', share_type: 3, token: 'Tok4', url: 'https://' }
+const usableHttps = { id: '5', share_type: 3, token: 'Tok5', url: 'https://cloud.example.test/s/Tok5' }
+const usableHttp = { id: '6', share_type: '3', token: 'Tok6', url: 'HTTP://cloud.example.test/s/Tok6' }
+const mixed = [ownerOnly, otherScheme, relative, noHost, usableHttps, usableHttp, { share_type: 0, url: 'https://cloud.example.test/f/1' }]
+assert.deepEqual(publicLinks(mixed).map((share) => share.id), ['5', '6'])
+assert.deepEqual(hiddenPublicLinks(mixed).map((share) => share.id), ['1', '2', '3', '4'])
+assert.deepEqual(publicLinks([ownerOnly]), [])
+assert.deepEqual(hiddenPublicLinks([ownerOnly]), [ownerOnly])
+assert.equal(isWebUrl('https://cloud.example.test/s/a'), true)
+assert.equal(isWebUrl('http://localhost:8080/s/a'), true)
+assert.equal(isWebUrl(null), false)
+assert.equal(isWebUrl(''), false)
+assert.equal(isWebUrl('ftp://cloud.example.test/s/a'), false)
+assert.equal(isWebUrl(' https://cloud.example.test/s/a'), false)
 
 // Unified Sharing (NC 35). Synthetic shares in the shape the server returns;
 // a token recipient's value is an opaque id, the link token is secret.value.
@@ -77,6 +102,12 @@ assert.deepEqual(unified, [
 assert.deepEqual(
     unifiedPublicLinks([unifiedShare({ id: '7', recipients: [tokenRecipient('Tok7', 'javascript:alert(1)')] })], linkFor),
     [{ url: 'https://cloud.example.test/index.php/s/Tok7', label: '', token: 'Tok7' }],
+)
+
+// A unified link whose URL is still not http(s) after the token fallback is not offered.
+assert.deepEqual(
+    unifiedPublicLinks([unifiedShare({ id: '9', recipients: [tokenRecipient('Tok9', 'javascript:alert(1)')] })], (token) => `/s/${token}`),
+    [],
 )
 
 // Empty and missing input.

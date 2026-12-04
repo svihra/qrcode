@@ -85,6 +85,7 @@ OC.L10N.register(
     "Looking for public links…" : "Hledají se veřejné odkazy…",
     "This file has no public link. Create one in the Share link section above, then reopen this panel." : "Tento soubor nemá žádný veřejný odkaz. Vytvořte jej v části „Sdílet odkaz“ výše a poté tento panel znovu otevřete.",
     "This file has no public link. Create one with the Share button above and choose “Anyone”, then reopen this panel." : "Tento soubor nemá žádný veřejný odkaz. Vytvořte jej tlačítkem „Sdílet“ výše, zvolte „Kdokoli“ a poté tento panel znovu otevřete.",
+    "This file has a public link, but only its owner can see the address." : "Tento soubor má veřejný odkaz, ale jeho adresu vidí pouze vlastník souboru.",
     "The checkered backing is preview only. The saved file keeps your colours on a transparent background." : "Šachovnicové pozadí je pouze náhled. Uložený soubor zachová vaše barvy na průhledném pozadí.",
     "Could not load public links: {message}" : "Veřejné odkazy se nepodařilo načíst: {message}",
     "Link {n}" : "Odkaz {n}"

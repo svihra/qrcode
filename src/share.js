@@ -8,7 +8,7 @@ import axios from '@nextcloud/axios'
 import { loadState } from '@nextcloud/initial-state'
 import { generateOcsUrl, generateUrl } from '@nextcloud/router'
 
-import { hasNodeShareSource, mergePublicLinks, publicLinks, SOURCE_TYPE_NODE, unifiedPublicLinks } from './qr.js'
+import { hasNodeShareSource, hiddenPublicLinks, mergePublicLinks, publicLinks, SOURCE_TYPE_NODE, unifiedPublicLinks } from './qr.js'
 
 const OCS_HEADERS = { 'OCS-APIRequest': 'true' }
 const UNIFIED_PAGE_SIZE = 100
@@ -33,7 +33,8 @@ async function fetchLegacyLinks(path) {
         headers: OCS_HEADERS,
         params: { path, reshares: true },
     })
-    return publicLinks(response.data?.ocs?.data ?? [])
+    const shares = response.data?.ocs?.data ?? []
+    return { links: publicLinks(shares), hiddenCount: hiddenPublicLinks(shares).length }
 }
 
 function tokenLink(token) {
@@ -69,9 +70,11 @@ async function fetchUnifiedLinks(fileId) {
     return unifiedPublicLinks(shares, tokenLink)
 }
 
-// Fetch all existing public links of a file (empty array when none exist): the
-// old API's links, plus the unified API's when the mode is on. A unified API
-// failure leaves only the old API's links; an old API failure rejects as before.
+// Fetch the existing public links of a file as { links, hiddenCount }: links
+// holds the old API's usable links, plus the unified API's when the mode is
+// on (empty when none exist); hiddenCount counts the old API's link shares
+// whose address the server withholds. A unified API failure leaves only the
+// old API's links; an old API failure rejects as before.
 export async function fetchPublicLinks(path, fileId) {
     const unifiedRequest = fileId != null && unifiedSharingAvailable()
         ? fetchUnifiedLinks(fileId).catch((e) => {
@@ -79,6 +82,6 @@ export async function fetchPublicLinks(path, fileId) {
             return []
         })
         : Promise.resolve([])
-    const [legacyLinks, unifiedLinks] = await Promise.all([fetchLegacyLinks(path), unifiedRequest])
-    return mergePublicLinks(legacyLinks, unifiedLinks)
+    const [legacy, unifiedLinks] = await Promise.all([fetchLegacyLinks(path), unifiedRequest])
+    return { links: mergePublicLinks(legacy.links, unifiedLinks), hiddenCount: legacy.hiddenCount }
 }

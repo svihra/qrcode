@@ -84,6 +84,7 @@
         "Looking for public links…": "Suche nach öffentlichen Links …",
         "This file has no public link. Create one in the Share link section above, then reopen this panel.": "Diese Datei hat keinen öffentlichen Link. Erstelle oben im Abschnitt „Link teilen“ einen und öffne dann dieses Bedienfeld erneut.",
         "This file has no public link. Create one with the Share button above and choose “Anyone”, then reopen this panel.": "Diese Datei hat keinen öffentlichen Link. Erstelle oben über die Schaltfläche „Teilen“ einen, wähle „Jeder“ und öffne dann dieses Bedienfeld erneut.",
+        "This file has a public link, but only its owner can see the address.": "Diese Datei hat einen öffentlichen Link, aber nur ihr Eigentümer kann die Adresse sehen.",
         "The checkered backing is preview only. The saved file keeps your colours on a transparent background.": "Der Karohintergrund dient nur der Vorschau. Die gespeicherte Datei behält deine Farben auf transparentem Hintergrund.",
         "Could not load public links: {message}": "Öffentliche Links konnten nicht geladen werden: {message}",
         "Link {n}": "Link {n}"
