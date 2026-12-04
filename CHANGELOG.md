@@ -10,10 +10,13 @@ All notable changes to this project are documented here, following [Keep a Chang
 
 ### Fixed
 
-- App Store builds now include the translations. Earlier release tarballs left out the `l10n` catalogs, so the app showed English only.
+- App Store builds now include the translations. Earlier release tarballs left out the `l10n` catalogs, so the app showed English only. The tarball now also carries this changelog, so the App Store shows each release's notes.
 - The sharing-sidebar QR now follows the selected file. After switching to another file, the section showed the previous file's QR or disappeared.
+- The sharing-sidebar QR now follows a renamed or moved file. With the sidebar open, the public-link lookup still used the old path.
+- The sharing-sidebar QR section now appears on every page load. When the app's script loaded before the sharing tab's script, the section was missing.
 - In public-link mode the sidebar no longer shows or exports the previous QR while links load or after a failed lookup.
-- Save to Files no longer replaces an existing file silently. When a file with that name already exists in the chosen folder, an error asks for another name.
+- The generator no longer downloads or saves the previous QR when the current content cannot be encoded, for example because it is too long. The export buttons stay disabled until the QR matches the current input.
+- Save to Files no longer replaces an existing file silently. When a file with that name already exists in the chosen folder, an error names the file exactly as typed (also with `&` or `<`) and asks for another name.
 
 ## [0.7.0] - 2026-06-30
 
