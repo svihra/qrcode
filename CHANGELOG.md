@@ -22,6 +22,9 @@ All notable changes to this project are documented here, following [Keep a Chang
 - The generator no longer downloads or saves the previous QR when the current content cannot be encoded, for example because it is too long. The export buttons stay disabled until the QR matches the current input.
 - Save to Files no longer replaces an existing file silently. When a file with that name already exists in the chosen folder, an error names the file exactly as typed (also with `&` or `<`) and asks for another name.
 - Closing the folder picker without choosing a folder no longer leaves Save to Files unusable. The save dialog, in the generator and in the sidebar, now stays open under the picker and keeps its filename, format and destination.
+- On Nextcloud 35 a file shared with you that has a public link no longer shows an empty QR section. Nextcloud 35 hides the link's address from everyone but its owner, so the sidebar now says that the file has a public link whose address only its owner can see. The sidebar offers only links with an http or https address.
+- Saving personal settings through the API with only some fields, for example only the size, no longer replaces your presets with the default Black preset. A field left out of the request keeps its saved value.
+- A settings request with a wrongly typed field, for example a text for the presets or the size, now gets HTTP 400 with a message and changes nothing. Before, Nextcloud 30 answered HTTP 500 for wrongly typed presets, and a size sent as text such as "abc" was saved as the smallest size.
 
 ## [0.7.0] - 2026-06-30
 
