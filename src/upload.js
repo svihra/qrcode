@@ -59,9 +59,11 @@ export async function uploadToFiles({ name, directory, format, blob }) {
         await axios.put(url, blob, { headers: { 'Content-Type': mimeType, 'If-None-Match': '*' } })
     } catch (e) {
         if (e?.response?.status === 412) {
-            // Unescaped here: the caller's toast text escapes the message once.
+            // Plain text, like any Error message: the caller's t() escapes it
+            // once and the toast decodes it once. Escaping or sanitising here
+            // too would show "R&D.png" as "R&amp;D.png".
             throw new Error(t(APP_ID, 'A file named {filename} already exists in this folder. Choose another name.',
-                { filename: { value: filename, escape: false } }))
+                { filename }, { escape: false, sanitize: false }))
         }
         throw e
     }
@@ -71,6 +73,8 @@ export async function uploadToFiles({ name, directory, format, blob }) {
 // OCP.Toast is the toast API available on every supported version (NC30-35).
 // The legacy OC.Notification.showTemporary was removed after NC31, so it must
 // not be used. Guarded so a missing API can never break the save flow.
+// The message is HTML as t() returns it (placeholders escaped): the toast
+// strips tags and decodes entities, so escaped user text shows literally.
 function toast(level, message) {
     window.OCP?.Toast?.[level]?.(message)
 }
