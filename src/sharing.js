@@ -2,23 +2,27 @@
 // tab that core lacks — QR for the internal link (and optionally the public
 // link), with colour presets, transparency, PNG/SVG download and Save to Files.
 //
-// Mount contract differs by Nextcloud version (verified against each container's
-// files_sharing source maps):
+// Mount contract differs by Nextcloud version (verified against nextcloud/server
+// stable30-stable35 files_sharing sources). The sharing tab is a Vue 2.7 app on
+// every supported version (NC33-35 build it in build/frontend-legacy), but the
+// component returned here must also work under a Vue 3 host.
 //
-//   NC30 (Vue 2 sidebar):
+//   NC30 (SharingTab.vue):
 //     <component :is="section($refs['section-'+i], fileInfo)" :file-info="fileInfo"/>
-//   registerSection(cb) calls cb(el, fileInfo) with the wrapper element (a v-for
-//   ref array). We inject plain DOM into el and return an empty component.
+//   registerSection(cb) calls cb(el, fileInfo) on every render with the wrapper
+//   element (a v-for ref array; undefined on the very first render). We inject
+//   plain DOM into el and return an empty component.
 //
-//   NC31-35 (Vue 3 sidebar, SidebarTabExternalSectionLegacy):
+//   NC31-35 (SidebarTabExternalSectionLegacy.vue):
 //     component = computed(() => sectionCallback(undefined, fileInfo))
 //     <component :is="component" :file-info="fileInfo"/>
-//   cb is called with el === undefined; the return value must be a real mountable
-//   Vue 3 component. We return one whose mounted() injects the same plain DOM into
-//   its own $el.
+//   cb is called with el === undefined whenever fileInfo changes (another file
+//   selected); the host then tears down the previous component and mounts the
+//   new one into the same wrapper. We return a component whose mounted() injects
+//   the same plain DOM next to its placeholder.
 //
-// The first argument tells the two apart: a truthy el means the Vue 2 host, an
-// undefined el means the Vue 3 host.
+// The first argument tells the two apart: a truthy el means the NC30 host, an
+// undefined el means the component path.
 
 import QRCode from 'qrcode'
 import { generateUrl } from '@nextcloud/router'
@@ -170,9 +174,12 @@ function buildSection(el, fileInfo) {
         publicButton.setAttribute('aria-checked', String(!internalActive))
     }
 
+    // Without a URL there is nothing valid to show or export, so the preview
+    // and the export controls hide together.
     async function renderCanvas() {
         const hasUrl = Boolean(state.url)
         stage.style.display = hasUrl ? '' : 'none'
+        actions.style.display = hasUrl ? '' : 'none'
         if (!hasUrl) {
             return
         }
@@ -203,6 +210,11 @@ function buildSection(el, fileInfo) {
     async function selectPublic() {
         state.linkType = 'public'
         reflectToggle()
+        // Until this lookup succeeds, the previous QR (internal link or an old
+        // public link) must not stay visible or exportable.
+        state.url = ''
+        linkSelect.style.display = 'none'
+        renderCanvas()
         setStatus(t(APP_ID, 'Looking for public links…'))
         // Guard against overlapping fetches (rapid toggles / refresh events):
         // only the most recent call may write state and render.
@@ -211,7 +223,7 @@ function buildSection(el, fileInfo) {
         try {
             links = await fetchPublicLinks(filePath(fileInfo))
         } catch (e) {
-            if (seq === state.fetchSeq) {
+            if (seq === state.fetchSeq && state.linkType === 'public') {
                 setStatus(t(APP_ID, 'Could not load public links: {message}', { message: e.message }))
             }
             return
@@ -221,9 +233,6 @@ function buildSection(el, fileInfo) {
         }
         state.publicLinks = links
         if (!state.publicLinks.length) {
-            state.url = ''
-            stage.style.display = 'none'
-            linkSelect.style.display = 'none'
             setStatus(t(APP_ID, 'This file has no public link. Create one in the Share link section above, then reopen this panel.'))
             return
         }
@@ -473,6 +482,7 @@ function buildSection(el, fileInfo) {
 
     reflectToggle()
     renderCanvas()
+    return root
 }
 
 // Refresh the currently-open sidebar section when shares change. A single
@@ -487,30 +497,70 @@ for (const event of ['files_sharing:share:created', 'files_sharing:share:deleted
     subscribe(event, refreshActiveSection)
 }
 
-// Inject the section into a wrapper element exactly once. The Vue 2 host
-// re-evaluates the callback on every render, so this must be idempotent.
-function mountInto(el, fileInfo) {
-    if (el?.dataset && !el.dataset.qrcodeMounted) {
-        el.dataset.qrcodeMounted = 'true'
-        buildSection(el, fileInfo)
-    }
+function sectionIn(wrapper) {
+    return wrapper.querySelector(':scope > .qrcode-sidebar')
 }
 
-// Returned to the Vue 3 host. The host mounts this with its OWN renderer, so we
-// must not hand it vnodes built by our bundled Vue (cross-instance vnodes are
+// Keep exactly one section per host wrapper, showing the file the host passed.
+// Hosts call back on every render (NC30) or on every fileInfo change (NC31-35):
+// a repeat for the same file keeps the live section and its state, another file
+// replaces it. The owner marks which caller last claimed the section, so a
+// torn-down component never removes a section that a newer caller kept.
+function mountInto(wrapper, fileInfo, owner) {
+    if (typeof wrapper?.querySelector !== 'function') {
+        return
+    }
+    const fileId = String(fileInfo.id)
+    let section = sectionIn(wrapper)
+    if (section && section.dataset.qrcodeFileId !== fileId) {
+        section.remove()
+        section = null
+    }
+    if (!section) {
+        section = buildSection(wrapper, fileInfo)
+        section.dataset.qrcodeFileId = fileId
+    }
+    section.qrcodeOwner = owner
+}
+
+// Teardown of a component that owned the section. Hosts tear the old component
+// down before they mount its replacement (Vue 2 within the same patch, Vue 3 in
+// the same flush), so removal waits one task: a replacement for the same file
+// claims the section meanwhile and it stays; otherwise it goes.
+function releaseSection(wrapper, owner) {
+    const section = wrapper ? sectionIn(wrapper) : null
+    if (!section) {
+        return
+    }
+    setTimeout(() => {
+        if (section.qrcodeOwner === owner) {
+            section.remove()
+        }
+    }, 0)
+}
+
+// Returned on the component path. The host mounts this with its OWN renderer, so
+// we must not hand it vnodes built by our bundled Vue (cross-instance vnodes are
 // ignored). Instead render nothing (a comment placeholder) and, on mount, inject
 // our plain DOM next to that placeholder inside the host's wrapper element.
 function sectionComponent(fileInfo) {
+    const owner = Symbol('qrcode-section')
+    let wrapper = null
+    function teardown() {
+        releaseSection(wrapper, owner)
+        wrapper = null
+    }
     return {
         mounted() {
             // $el is the comment placeholder; its parent is the host's
             // <div class="sharing-tab-external-section-legacy"> wrapper.
-            const host = this.$el?.parentElement ?? this.$el
-            mountInto(host, fileInfo)
+            wrapper = this.$el?.parentElement ?? null
+            mountInto(wrapper, fileInfo, owner)
         },
-        beforeUnmount() {
-            this.$el?.parentElement?.querySelector('.qrcode-sidebar')?.remove()
-        },
+        // Vue 2 (the sharing tab on NC30-35) calls beforeDestroy; Vue 3 calls
+        // beforeUnmount. Each ignores the other's hook.
+        beforeDestroy: teardown,
+        beforeUnmount: teardown,
         render() {
             return null
         },
@@ -524,14 +574,15 @@ function registerQrSection() {
     }
     sections.registerSection((el, fileInfo) => {
         try {
-            // Vue 2 host (NC30): el is the wrapper (a v-for ref array). Inject now
-            // and return an empty component.
+            // NC30 host: el is the wrapper (a v-for ref array). Inject now and
+            // return an empty component. Each render is a new owner, so the
+            // first render's component (el was undefined) cannot remove it.
             if (el) {
-                mountInto(Array.isArray(el) ? el[0] : el, fileInfo)
+                mountInto(Array.isArray(el) ? el[0] : el, fileInfo, Symbol('qrcode-section'))
                 return { render: (h) => (typeof h === 'function' ? h() : null) }
             }
-            // Vue 3 host (NC31+): el is undefined. Return a component that injects
-            // into its own root once mounted.
+            // NC31+ host (and NC30's first render): el is undefined. Return a
+            // component that injects into its wrapper once mounted.
             return sectionComponent(fileInfo)
         } catch (e) {
             // Fail safe: a future contract change must not crash the sidebar.
