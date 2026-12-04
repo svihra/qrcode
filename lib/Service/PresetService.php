@@ -103,7 +103,7 @@ class PresetService {
      * @throws InvalidPresetException when the size is not an integer
      */
     public function saveSize(string $userId, $size): int {
-        if (!is_int($size) && !(is_string($size) && ctype_digit($size))) {
+        if (!$this->isInteger($size)) {
             throw new InvalidPresetException('Size must be an integer.');
         }
         $clamped = $this->clampSize((int)$size);
@@ -113,6 +113,55 @@ class PresetService {
 
     private function clampSize(int $size): int {
         return max(self::MIN_SIZE, min(self::MAX_SIZE, $size));
+    }
+
+    /**
+     * @param mixed $value
+     */
+    private function isInteger($value): bool {
+        return is_int($value) || (is_string($value) && ctype_digit($value));
+    }
+
+    /**
+     * Save the fields of one settings request. A null field keeps its stored
+     * value. Every type is checked before the first write, so a request with
+     * a wrongly typed field changes nothing.
+     *
+     * @param mixed $presets
+     * @param mixed $defaultPreset
+     * @param mixed $size
+     * @param mixed $appearance
+     * @return array{presets: list<array{name: string, foreground: string, background: string}>, defaultPreset: int, size: int, appearance: array{transparent: bool, errorLevel: string}}
+     * @throws InvalidPresetException when a field has the wrong type or a preset is invalid
+     */
+    public function saveSettings(string $userId, $presets, $defaultPreset, $size, $appearance): array {
+        if ($size !== null && !$this->isInteger($size)) {
+            throw new InvalidPresetException('Size must be an integer.');
+        }
+        if ($defaultPreset !== null && !$this->isInteger($defaultPreset)) {
+            throw new InvalidPresetException('Default preset must be an integer.');
+        }
+        if ($appearance !== null && (!is_array($appearance) || ($appearance !== [] && array_is_list($appearance)))) {
+            throw new InvalidPresetException('Appearance must be an object.');
+        }
+        // savePresets validates the whole list before it writes; the saves
+        // after it cannot fail once the checks above passed.
+        $savedPresets = $presets === null
+            ? $this->getPresets($userId)
+            : $this->savePresets($userId, $presets);
+        // Clamp the default against the freshly saved preset list.
+        return [
+            'presets' => $savedPresets,
+            'defaultPreset' => $defaultPreset === null
+                ? $this->getDefaultPreset($userId)
+                : $this->saveDefaultPreset($userId, $defaultPreset),
+            'size' => $size === null
+                ? $this->getSize($userId)
+                : $this->saveSize($userId, $size),
+            'appearance' => $appearance === null
+                ? $this->getAppearance($userId)
+                : $this->saveAppearance($userId, $appearance),
+        ];
     }
 
     /**
@@ -175,7 +224,7 @@ class PresetService {
      */
     public function saveDefaultPreset(string $userId, $index): int {
         $count = count($this->getPresets($userId));
-        $value = is_int($index) || (is_string($index) && ctype_digit($index)) ? (int)$index : 0;
+        $value = $this->isInteger($index) ? (int)$index : 0;
         if ($value < 0 || $value >= $count) {
             $value = 0;
         }

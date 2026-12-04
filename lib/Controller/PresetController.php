@@ -35,30 +35,18 @@ class PresetController extends Controller {
         ]);
     }
 
+    // The parameters stay untyped on purpose: the framework casts an int-typed
+    // value ("abc" becomes 0) and NC 30 answers 500 when a string meets an
+    // array type. PresetService checks each type and answers with a message.
     #[NoAdminRequired]
     #[FrontpageRoute(verb: 'PUT', url: '/presets')]
-    public function update(array $presets = [], ?int $size = null, ?array $appearance = null, ?int $defaultPreset = null): JSONResponse {
+    public function update($presets = null, $size = null, $appearance = null, $defaultPreset = null): JSONResponse {
         $userId = $this->userId ?? '';
         try {
-            $savedPresets = $this->presetService->savePresets($userId, $presets);
-            // Clamp the default against the freshly-saved preset list.
-            $savedDefault = $defaultPreset === null
-                ? $this->presetService->getDefaultPreset($userId)
-                : $this->presetService->saveDefaultPreset($userId, $defaultPreset);
-            $savedSize = $size === null
-                ? $this->presetService->getSize($userId)
-                : $this->presetService->saveSize($userId, $size);
-            $savedAppearance = $appearance === null
-                ? $this->presetService->getAppearance($userId)
-                : $this->presetService->saveAppearance($userId, $appearance);
+            $saved = $this->presetService->saveSettings($userId, $presets, $defaultPreset, $size, $appearance);
         } catch (InvalidPresetException $exception) {
             return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_BAD_REQUEST);
         }
-        return new JSONResponse([
-            'presets' => $savedPresets,
-            'defaultPreset' => $savedDefault,
-            'size' => $savedSize,
-            'appearance' => $savedAppearance,
-        ]);
+        return new JSONResponse($saved);
     }
 }
