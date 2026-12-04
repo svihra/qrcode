@@ -164,6 +164,9 @@
     "Could not save the QR code: {message}": {
         "de": "QR-Code konnte nicht gespeichert werden: {message}", "fr": "Impossible d'enregistrer le QR Code : {message}", "es": "No se pudo guardar el código QR: {message}", "sk": "QR kód sa nepodarilo uložiť: {message}", "cs": "QR kód se nepodařilo uložit: {message}", "pl": "Nie można zapisać kodu QR: {message}"
     },
+    "A file named {filename} already exists in this folder. Choose another name.": {
+        "de": "Eine Datei namens {filename} existiert bereits in diesem Ordner. Wähle einen anderen Namen.", "fr": "Un fichier nommé {filename} existe déjà dans ce dossier. Choisissez un autre nom.", "es": "Ya existe un archivo llamado {filename} en esta carpeta. Elija otro nombre.", "sk": "Súbor s názvom {filename} už v tomto priečinku existuje. Zvoľte iný názov.", "cs": "Soubor s názvem {filename} již v této složce existuje. Zvolte jiný název.", "pl": "Plik o nazwie {filename} już istnieje w tym folderze. Wybierz inną nazwę."
+    },
     "Could not generate a QR code: {message}": {
         "de": "QR-Code konnte nicht erzeugt werden: {message}", "fr": "Impossible de générer le QR Code : {message}", "es": "No se pudo generar el código QR: {message}", "sk": "QR kód sa nepodarilo vygenerovať: {message}", "cs": "QR kód se nepodařilo vygenerovat: {message}", "pl": "Nie można wygenerować kodu QR: {message}"
     },

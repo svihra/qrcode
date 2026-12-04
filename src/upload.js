@@ -46,7 +46,8 @@ const FORMATS = {
 
 // PUT a QR blob into the user's Files under <directory>/<name>.<ext>.
 // Throws on HTTP error so the caller can surface a toast. The session
-// requesttoken rides along on @nextcloud/axios.
+// requesttoken rides along on @nextcloud/axios. If-None-Match: * makes the
+// server refuse (412) instead of silently replacing an existing file.
 export async function uploadToFiles({ name, directory, format, blob }) {
     const { extension, mimeType } = FORMATS[format]
     const filename = `${name}.${extension}`
@@ -54,7 +55,16 @@ export async function uploadToFiles({ name, directory, format, blob }) {
     // Encode each path segment so names with #, ?, & or + don't break the DAV URL.
     const encodedPath = remotePath(directory, filename).split('/').map(encodeURIComponent).join('/')
     const url = generateRemoteUrl(`dav/files/${uid}`) + encodedPath
-    await axios.put(url, blob, { headers: { 'Content-Type': mimeType } })
+    try {
+        await axios.put(url, blob, { headers: { 'Content-Type': mimeType, 'If-None-Match': '*' } })
+    } catch (e) {
+        if (e?.response?.status === 412) {
+            // Unescaped here: the caller's toast text escapes the message once.
+            throw new Error(t(APP_ID, 'A file named {filename} already exists in this folder. Choose another name.',
+                { filename: { value: filename, escape: false } }))
+        }
+        throw e
+    }
     return filename
 }
 

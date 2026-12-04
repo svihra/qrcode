@@ -56,6 +56,7 @@ OC.L10N.register(
     "Please enter a filename." : "Veuillez saisir un nom de fichier.",
     "Saved {filename} to your Files." : "{filename} enregistré dans vos Fichiers.",
     "Could not save the QR code: {message}" : "Impossible d'enregistrer le QR Code : {message}",
+    "A file named {filename} already exists in this folder. Choose another name." : "Un fichier nommé {filename} existe déjà dans ce dossier. Choisissez un autre nom.",
     "Could not generate a QR code: {message}" : "Impossible de générer le QR Code : {message}",
     "Colour presets" : "Préréglages de couleur",
     "Apply preset {name}" : "Appliquer le préréglage {name}",

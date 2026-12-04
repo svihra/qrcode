@@ -55,6 +55,7 @@
         "Please enter a filename.": "Zadajte názov súboru.",
         "Saved {filename} to your Files.": "{filename} uložené do vašich Súborov.",
         "Could not save the QR code: {message}": "QR kód sa nepodarilo uložiť: {message}",
+        "A file named {filename} already exists in this folder. Choose another name.": "Súbor s názvom {filename} už v tomto priečinku existuje. Zvoľte iný názov.",
         "Could not generate a QR code: {message}": "QR kód sa nepodarilo vygenerovať: {message}",
         "Colour presets": "Predvoľby farieb",
         "Apply preset {name}": "Použiť predvoľbu {name}",
