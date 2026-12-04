@@ -8,6 +8,13 @@ All notable changes to this project are documented here, following [Keep a Chang
 
 - Nextcloud 35 is now supported (closes #1). The supported range is 30 through 35.
 
+### Fixed
+
+- App Store builds now include the translations. Earlier release tarballs left out the `l10n` catalogs, so the app showed English only.
+- The sharing-sidebar QR now follows the selected file. After switching to another file, the section showed the previous file's QR or disappeared.
+- In public-link mode the sidebar no longer shows or exports the previous QR while links load or after a failed lookup.
+- Save to Files no longer replaces an existing file silently. When a file with that name already exists in the chosen folder, an error asks for another name.
+
 ## [0.7.0] - 2026-06-30
 
 ### Added
