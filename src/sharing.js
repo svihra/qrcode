@@ -219,16 +219,25 @@ function buildSection(el, fileInfo) {
         // Guard against overlapping fetches (rapid toggles / refresh events):
         // only the most recent call may write state and render.
         const seq = (state.fetchSeq += 1)
+        const path = filePath(fileInfo)
         let links
+        let failure = null
         try {
-            links = await fetchPublicLinks(filePath(fileInfo))
+            links = await fetchPublicLinks(path)
         } catch (e) {
-            if (seq === state.fetchSeq && state.linkType === 'public') {
-                setStatus(t(APP_ID, 'Could not load public links: {message}', { message: e.message }))
-            }
-            return
+            failure = e
         }
         if (seq !== state.fetchSeq || state.linkType !== 'public') {
+            return
+        }
+        // The host may update fileInfo in place on a rename or move; a result
+        // for the old path is stale, so look up again under the new one.
+        if (filePath(fileInfo) !== path) {
+            selectPublic()
+            return
+        }
+        if (failure) {
+            setStatus(t(APP_ID, 'Could not load public links: {message}', { message: failure.message }))
             return
         }
         state.publicLinks = links
@@ -501,24 +510,33 @@ function sectionIn(wrapper) {
     return wrapper.querySelector(':scope > .qrcode-sidebar')
 }
 
+// What a section shows: the file id and its current path. A rename or move keeps
+// the id but changes the path the public-link lookup uses, so it counts as
+// another file. A replaced section keeps its own state, so a lookup still in
+// flight for the old path writes only into the detached old section.
+function sectionKey(fileInfo) {
+    return `${fileInfo.id}:${filePath(fileInfo)}`
+}
+
 // Keep exactly one section per host wrapper, showing the file the host passed.
 // Hosts call back on every render (NC30) or on every fileInfo change (NC31-35):
-// a repeat for the same file keeps the live section and its state, another file
-// replaces it. The owner marks which caller last claimed the section, so a
-// torn-down component never removes a section that a newer caller kept.
+// a repeat for the same file at the same path keeps the live section and its
+// state, another file or a new path replaces it. The owner marks which caller
+// last claimed the section, so a torn-down component never removes a section
+// that a newer caller kept.
 function mountInto(wrapper, fileInfo, owner) {
     if (typeof wrapper?.querySelector !== 'function') {
         return
     }
-    const fileId = String(fileInfo.id)
+    const key = sectionKey(fileInfo)
     let section = sectionIn(wrapper)
-    if (section && section.dataset.qrcodeFileId !== fileId) {
+    if (section && section.dataset.qrcodeKey !== key) {
         section.remove()
         section = null
     }
     if (!section) {
         section = buildSection(wrapper, fileInfo)
-        section.dataset.qrcodeFileId = fileId
+        section.dataset.qrcodeKey = key
     }
     section.qrcodeOwner = owner
 }
