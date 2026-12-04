@@ -70,9 +70,86 @@ export const DEFAULT_PRESET = {
 
 export const SHARE_TYPE_LINK = 3
 
-// All public links (share_type 3) from an OCS shares list, in order.
+// Only an absolute http(s) URL with a host may become a QR code or a link choice.
+export function isWebUrl(value) {
+    return typeof value === 'string' && /^https?:\/\/[^\s/?#]/i.test(value)
+}
+
+function linkShares(shares) {
+    return (shares ?? []).filter((share) => Number(share?.share_type) === SHARE_TYPE_LINK)
+}
+
+// Public links (share_type 3) from an OCS shares list that carry a usable URL, in order.
 export function publicLinks(shares = []) {
-    return shares.filter((share) => Number(share.share_type) === SHARE_TYPE_LINK)
+    return linkShares(shares).filter((share) => isWebUrl(share.url))
+}
+
+// Link shares whose address the server withholds. Nextcloud 35 sends a user
+// who did not create the link url null and token "".
+export function hiddenPublicLinks(shares = []) {
+    return linkShares(shares).filter((share) => !isWebUrl(share.url))
+}
+
+// Unified Sharing API (Nextcloud 35, system config sharing.unified_api_enable).
+// Class names as in stable35 apps/files_sharing/src/lib/unifiedSharingConstants.ts.
+export const SOURCE_TYPE_NODE = 'OCA\\Files\\Sharing\\Source\\NodeShareSourceType'
+export const RECIPIENT_TYPE_TOKEN = 'OC\\Core\\Sharing\\Recipient\\TokenShareRecipientType'
+export const LABEL_PROPERTY = 'OC\\Core\\Sharing\\Property\\LabelSharePropertyType'
+
+// The same test Nextcloud's own sidebar makes before it lists unified shares:
+// the capability advertises the node source type. Absent on NC 30-34 and when
+// the mode is off.
+export function hasNodeShareSource(capabilities) {
+    const sourceTypes = capabilities?.sharing?.source_types
+    return Array.isArray(sourceTypes) && sourceTypes.some((type) => type?.class === SOURCE_TYPE_NODE)
+}
+
+function shareLabel(share) {
+    const property = (share.properties ?? []).find((entry) => entry?.class === LABEL_PROPERTY)
+    return typeof property?.value === 'string' ? property.value.trim() : ''
+}
+
+// Public links (token recipients of active shares) from a unified shares list,
+// as { url, label, token }. The link token is recipient.secret.value, not
+// recipient.value. The server sends the absolute link as secret.url; linkFor
+// builds it from the token when that is missing.
+export function unifiedPublicLinks(shares = [], linkFor = (token) => token) {
+    const links = []
+    for (const share of shares ?? []) {
+        if (share?.state !== 'active') {
+            continue
+        }
+        const label = shareLabel(share)
+        for (const recipient of share.recipients ?? []) {
+            const token = recipient?.secret?.value
+            if (recipient?.class !== RECIPIENT_TYPE_TOKEN || typeof token !== 'string' || token === '') {
+                continue
+            }
+            const serverUrl = recipient.secret.url
+            const url = isWebUrl(serverUrl) ? serverUrl : linkFor(token)
+            if (isWebUrl(url)) {
+                links.push({ url, label, token })
+            }
+        }
+    }
+    return links
+}
+
+// Old-API links first, in their order, then unified links that are not
+// already among them (same token or same URL).
+export function mergePublicLinks(legacyLinks = [], unifiedLinks = []) {
+    const tokens = new Set(legacyLinks.map((share) => share.token).filter(Boolean))
+    const urls = new Set(legacyLinks.map((share) => share.url).filter(Boolean))
+    const merged = [...legacyLinks]
+    for (const link of unifiedLinks) {
+        if (tokens.has(link.token) || urls.has(link.url)) {
+            continue
+        }
+        tokens.add(link.token)
+        urls.add(link.url)
+        merged.push(link)
+    }
+    return merged
 }
 
 // Wi-Fi / MECARD style escaping: backslash-escape the reserved characters.

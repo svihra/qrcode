@@ -93,16 +93,16 @@
             </div>
             <div class="qrcode-actions">
                 <div class="qrcode-actions-row">
-                    <button type="button" class="primary" :disabled="!payload" @click="downloadPng">
+                    <button type="button" class="primary" :disabled="!canExport" @click="downloadPng">
                         {{ t('qrcode', 'Download PNG') }}
                     </button>
-                    <button type="button" :disabled="!payload" @click="downloadSvg">
+                    <button type="button" :disabled="!canExport" @click="downloadSvg">
                         {{ t('qrcode', 'Download SVG') }}
                     </button>
                 </div>
                 <button type="button"
                     class="qrcode-save"
-                    :disabled="!payload"
+                    :disabled="!canExport"
                     :aria-label="t('qrcode', 'Save the QR code to your Files')"
                     @click="openSaveDialog">
                     {{ t('qrcode', 'Save to Files…') }}
@@ -111,9 +111,9 @@
         </aside>
 
         <div v-if="saveDialogOpen"
-            v-show="!picking"
             class="qrcode-modal-overlay"
-            @click.self="onOverlayClick">
+            :style="{ zIndex: overlayZIndex }"
+            @click.self="closeSaveDialog">
             <div ref="saveDialog"
                 class="qrcode-modal"
                 role="dialog"
@@ -167,7 +167,7 @@
                         <button type="button" :disabled="saving" @click="closeSaveDialog">
                             {{ t('qrcode', 'Cancel') }}
                         </button>
-                        <button type="submit" class="primary" :disabled="saving">
+                        <button type="submit" class="primary" :disabled="saving || !canExport">
                             {{ t('qrcode', 'Save') }}
                         </button>
                     </div>
@@ -183,7 +183,7 @@ import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
 
 import { CONTENT_TYPES, DEFAULT_APPEARANCE, DEFAULT_PRESET, DEFAULT_SIZE, SIZES, encodePayload, errorLevelOptions, qrOptions } from './qr.js'
-import { notifyError, notifySuccess, pickDirectory, sanitizeFilename, uploadToFiles } from './upload.js'
+import { BELOW_PICKER_Z_INDEX, notifyError, notifySuccess, pickDirectory, sanitizeFilename, uploadToFiles } from './upload.js'
 
 export default {
     name: 'App',
@@ -209,9 +209,15 @@ export default {
             errorLevel: appearance.errorLevel,
             size: defaultSize,
             error: '',
+            // True only once the canvas holds the QR for the current payload
+            // and options; render() clears it first, so a failed or pending
+            // render never leaves the previous QR exportable.
+            rendered: false,
+            renderSeq: 0,
             presets,
             saveDialogOpen: false,
-            picking: false,
+            // null keeps the stylesheet's z-index; set once the picker opens.
+            overlayZIndex: null,
             saving: false,
             saveName: 'qrcode',
             saveFormat: 'png',
@@ -225,6 +231,9 @@ export default {
         },
         payload() {
             return encodePayload(this.contentType, this.fields)
+        },
+        canExport() {
+            return Boolean(this.payload) && this.rendered && !this.error
         },
         errorLevelOptions() {
             return errorLevelOptions(t)
@@ -271,14 +280,22 @@ export default {
         },
 
         async render() {
+            // Only the latest render may set the outcome.
+            const seq = (this.renderSeq += 1)
             this.error = ''
+            this.rendered = false
             if (!this.payload) {
                 return
             }
             try {
                 await QRCode.toCanvas(this.$refs.canvas, this.payload, this.options)
+                if (seq === this.renderSeq) {
+                    this.rendered = true
+                }
             } catch (e) {
-                this.error = t('qrcode', 'Could not generate a QR code: {message}', { message: e.message })
+                if (seq === this.renderSeq) {
+                    this.error = t('qrcode', 'Could not generate a QR code: {message}', { message: e.message })
+                }
             }
         },
 
@@ -301,14 +318,22 @@ export default {
         },
 
         async downloadPng() {
-            this.triggerDownload(await this.pngBlob(), 'qrcode.png')
+            if (this.canExport) {
+                this.triggerDownload(await this.pngBlob(), 'qrcode.png')
+            }
         },
 
         async downloadSvg() {
-            this.triggerDownload(await this.svgBlob(), 'qrcode.svg')
+            if (this.canExport) {
+                this.triggerDownload(await this.svgBlob(), 'qrcode.svg')
+            }
         },
 
         openSaveDialog() {
+            if (!this.canExport) {
+                return
+            }
+            this.overlayZIndex = null
             this.saveDialogOpen = true
             this.$nextTick(() => this.$refs.filenameInput?.focus())
         },
@@ -317,28 +342,21 @@ export default {
             this.saveDialogOpen = false
         },
 
-        // Ignore backdrop clicks while the file picker is open in front of us.
-        onOverlayClick() {
-            if (!this.picking) {
-                this.closeSaveDialog()
-            }
-        },
-
         async chooseDestination() {
-            // Hide our overlay so NC's file picker is not blocked by it, and
-            // suppress backdrop-close, then restore once the picker resolves.
-            this.picking = true
-            try {
-                const directory = await pickDirectory()
-                if (directory !== null) {
-                    this.saveDirectory = directory
-                }
-            } finally {
-                this.picking = false
+            // Sit under NC's picker instead of hiding: the picker never reports
+            // a close without a choice, so a hidden dialog would not come back.
+            // Its mask takes backdrop clicks and its focus trap takes Escape.
+            this.overlayZIndex = BELOW_PICKER_Z_INDEX
+            const directory = await pickDirectory()
+            if (directory !== null) {
+                this.saveDirectory = directory
             }
         },
 
         async save() {
+            if (!this.canExport) {
+                return
+            }
             const name = sanitizeFilename(this.saveName)
             if (name === '') {
                 notifyError(t('qrcode', 'Please enter a filename.'))

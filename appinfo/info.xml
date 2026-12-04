@@ -13,7 +13,7 @@ Generate styled QR codes inside Nextcloud.
 
 QR codes render entirely in your browser; nothing is sent to an external service. Available in English, German, French, Spanish, Slovak, Czech and Polish.
     ]]></description>
-    <version>0.7.0</version>
+    <version>0.7.1</version>
     <licence>agpl</licence>
     <author>Peter Svihra</author>
     <namespace>QrCode</namespace>
@@ -23,7 +23,7 @@ QR codes render entirely in your browser; nothing is sent to an external service
     <repository type="git">https://github.com/svihra/qrcode.git</repository>
     <screenshot>https://raw.githubusercontent.com/svihra/qrcode/main/screenshots/generator.png</screenshot>
     <dependencies>
-        <nextcloud min-version="30" max-version="34"/>
+        <nextcloud min-version="30" max-version="35"/>
     </dependencies>
     <settings>
         <personal>OCA\QrCode\Settings\Personal</personal>

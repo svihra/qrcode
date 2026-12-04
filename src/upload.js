@@ -18,8 +18,16 @@ function remotePath(directory, filename) {
     return `${base}/${filename}`
 }
 
-// Open the Nextcloud folder picker; resolves with the chosen directory path,
-// or null when the user cancels.
+// z-index for a save dialog while the folder picker is in front of it: one
+// below the picker's modal mask (NcModal .modal-mask, z-index 9998 in
+// @nextcloud/vue 8 and 9, NC 30 to 35). The mask then covers the dialog
+// without hiding it, so the dialog is back as soon as the picker closes.
+export const BELOW_PICKER_Z_INDEX = 9997
+
+// Open the Nextcloud folder picker; resolves with the chosen directory path.
+// OC.dialogs.filepicker calls back only on Choose, so closing the picker
+// without a choice leaves the promise pending: never hide or lock a dialog
+// until it settles.
 export function pickDirectory() {
     return new Promise((resolve) => {
         OC.dialogs.filepicker(
@@ -46,7 +54,8 @@ const FORMATS = {
 
 // PUT a QR blob into the user's Files under <directory>/<name>.<ext>.
 // Throws on HTTP error so the caller can surface a toast. The session
-// requesttoken rides along on @nextcloud/axios.
+// requesttoken rides along on @nextcloud/axios. If-None-Match: * makes the
+// server refuse (412) instead of silently replacing an existing file.
 export async function uploadToFiles({ name, directory, format, blob }) {
     const { extension, mimeType } = FORMATS[format]
     const filename = `${name}.${extension}`
@@ -54,13 +63,26 @@ export async function uploadToFiles({ name, directory, format, blob }) {
     // Encode each path segment so names with #, ?, & or + don't break the DAV URL.
     const encodedPath = remotePath(directory, filename).split('/').map(encodeURIComponent).join('/')
     const url = generateRemoteUrl(`dav/files/${uid}`) + encodedPath
-    await axios.put(url, blob, { headers: { 'Content-Type': mimeType } })
+    try {
+        await axios.put(url, blob, { headers: { 'Content-Type': mimeType, 'If-None-Match': '*' } })
+    } catch (e) {
+        if (e?.response?.status === 412) {
+            // Plain text, like any Error message: the caller's t() escapes it
+            // once and the toast decodes it once. Escaping or sanitising here
+            // too would show "R&D.png" as "R&amp;D.png".
+            throw new Error(t(APP_ID, 'A file named {filename} already exists in this folder. Choose another name.',
+                { filename }, { escape: false, sanitize: false }))
+        }
+        throw e
+    }
     return filename
 }
 
-// OCP.Toast is the toast API available on every supported version (NC30-34).
+// OCP.Toast is the toast API available on every supported version (NC30-35).
 // The legacy OC.Notification.showTemporary was removed after NC31, so it must
 // not be used. Guarded so a missing API can never break the save flow.
+// The message is HTML as t() returns it (placeholders escaped): the toast
+// strips tags and decodes entities, so escaped user text shows literally.
 function toast(level, message) {
     window.OCP?.Toast?.[level]?.(message)
 }

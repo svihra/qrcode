@@ -18,6 +18,8 @@ class LoadFilesScriptListener implements IEventListener {
         if (!$event instanceof LoadAdditionalScriptsEvent) {
             return;
         }
-        Util::addScript(Application::APP_ID, 'qrcode-sharing');
+        // After files_sharing's scripts: its files_sharing_tab defines
+        // OCA.Sharing.ShareTabSections, which qrcode-sharing registers with.
+        Util::addScript(Application::APP_ID, 'qrcode-sharing', 'files_sharing');
     }
 }

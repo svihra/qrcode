@@ -171,6 +171,9 @@ msgstr ""
 msgid "Could not save the QR code: {message}"
 msgstr ""
 
+msgid "A file named {filename} already exists in this folder. Choose another name."
+msgstr ""
+
 msgid "Could not generate a QR code: {message}"
 msgstr ""
 
@@ -250,6 +253,12 @@ msgid "Looking for public links…"
 msgstr ""
 
 msgid "This file has no public link. Create one in the Share link section above, then reopen this panel."
+msgstr ""
+
+msgid "This file has no public link. Create one with the Share button above and choose “Anyone”, then reopen this panel."
+msgstr ""
+
+msgid "This file has a public link, but only its owner can see the address."
 msgstr ""
 
 msgid "The checkered backing is preview only. The saved file keeps your colours on a transparent background."

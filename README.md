@@ -9,7 +9,7 @@ A Nextcloud app to generate styled QR codes, with a richer QR for file links in 
 - **Named colour presets**: define presets of a foreground + background colour in *Personal settings → QR Code* and mark one as the default; it sets the starting colours in the generator and the sidebar. Per-session changes don't alter your default.
 - **Personal settings**: default size, transparency and error-correction, plus the colour presets above.
 - Everything renders in the browser — no content is sent to any external service.
-- Light/dark theming, and translations for German, French, Spanish, Slovak, Czech and Polish. Works on Nextcloud 30 through 34.
+- Light/dark theming, and translations for German, French, Spanish, Slovak, Czech and Polish. Works on Nextcloud 30 through 35.
 
 ## Translations
 

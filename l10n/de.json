@@ -55,6 +55,7 @@
         "Please enter a filename.": "Bitte einen Dateinamen eingeben.",
         "Saved {filename} to your Files.": "{filename} in deinen Dateien gespeichert.",
         "Could not save the QR code: {message}": "QR-Code konnte nicht gespeichert werden: {message}",
+        "A file named {filename} already exists in this folder. Choose another name.": "Eine Datei namens {filename} existiert bereits in diesem Ordner. Wähle einen anderen Namen.",
         "Could not generate a QR code: {message}": "QR-Code konnte nicht erzeugt werden: {message}",
         "Colour presets": "Farbvorlagen",
         "Apply preset {name}": "Vorlage {name} anwenden",
@@ -82,6 +83,8 @@
         "Choose which public link": "Öffentlichen Link auswählen",
         "Looking for public links…": "Suche nach öffentlichen Links …",
         "This file has no public link. Create one in the Share link section above, then reopen this panel.": "Diese Datei hat keinen öffentlichen Link. Erstelle oben im Abschnitt „Link teilen“ einen und öffne dann dieses Bedienfeld erneut.",
+        "This file has no public link. Create one with the Share button above and choose “Anyone”, then reopen this panel.": "Diese Datei hat keinen öffentlichen Link. Erstelle oben über die Schaltfläche „Teilen“ einen, wähle „Jeder“ und öffne dann dieses Bedienfeld erneut.",
+        "This file has a public link, but only its owner can see the address.": "Diese Datei hat einen öffentlichen Link, aber nur ihr Eigentümer kann die Adresse sehen.",
         "The checkered backing is preview only. The saved file keeps your colours on a transparent background.": "Der Karohintergrund dient nur der Vorschau. Die gespeicherte Datei behält deine Farben auf transparentem Hintergrund.",
         "Could not load public links: {message}": "Öffentliche Links konnten nicht geladen werden: {message}",
         "Link {n}": "Link {n}"

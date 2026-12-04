@@ -2,6 +2,30 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.7.1] - 2026-12-04
+
+### Added
+
+- Public-link QR codes in the sharing sidebar also find links created with Nextcloud 35's Unified Sharing, when an admin switches it on (`sharing.unified_api_enable`). Without a public link, the sidebar then points to the Share button and "Anyone" instead of the Share link section, which that mode removes.
+
+### Changed
+
+- Nextcloud 35 is now supported (closes #1). The supported range is 30 through 35.
+
+### Fixed
+
+- App Store builds now include the translations. Earlier release tarballs left out the `l10n` catalogs, so the app showed English only. The tarball now also carries this changelog, so the App Store shows each release's notes.
+- The sharing-sidebar QR now follows the selected file. After switching to another file, the section showed the previous file's QR or disappeared.
+- On Nextcloud 35 the sharing-sidebar QR now follows a file that is renamed or moved while the sidebar is open (tested on 35.0.3). On Nextcloud 30 the Files sidebar itself keeps showing the old name after such a rename, so the QR section keeps the old path: its public-link lookup reports an error and hides the QR instead of showing a wrong link, and reopening the sidebar fixes it.
+- The sharing-sidebar QR section now appears on every page load. When the app's script loaded before the sharing tab's script, the section was missing.
+- In public-link mode the sidebar no longer shows or exports the previous QR while links load or after a failed lookup.
+- The generator no longer downloads or saves the previous QR when the current content cannot be encoded, for example because it is too long. The export buttons stay disabled until the QR matches the current input.
+- Save to Files no longer replaces an existing file silently. When a file with that name already exists in the chosen folder, an error names the file exactly as typed (also with `&` or `<`) and asks for another name.
+- Closing the folder picker without choosing a folder no longer leaves Save to Files unusable. The save dialog, in the generator and in the sidebar, now stays open under the picker and keeps its filename, format and destination.
+- On Nextcloud 35 a file shared with you that has a public link no longer shows an empty QR section. Nextcloud 35 hides the link's address from everyone but its owner, so the sidebar now says that the file has a public link whose address only its owner can see. The sidebar offers only links with an http or https address.
+- Saving personal settings through the API with only some fields, for example only the size, no longer replaces your presets with the default Black preset. A field left out of the request keeps its saved value.
+- A settings request with a wrongly typed field, for example a text for the presets or the size, now gets HTTP 400 with a message and changes nothing. Before, Nextcloud 30 answered HTTP 500 for wrongly typed presets, and a size sent as text such as "abc" was saved as the smallest size.
+
 ## [0.7.0] - 2026-06-30
 
 ### Added

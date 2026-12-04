@@ -56,6 +56,7 @@ OC.L10N.register(
     "Please enter a filename." : "Veuillez saisir un nom de fichier.",
     "Saved {filename} to your Files." : "{filename} enregistré dans vos Fichiers.",
     "Could not save the QR code: {message}" : "Impossible d'enregistrer le QR Code : {message}",
+    "A file named {filename} already exists in this folder. Choose another name." : "Un fichier nommé {filename} existe déjà dans ce dossier. Choisissez un autre nom.",
     "Could not generate a QR code: {message}" : "Impossible de générer le QR Code : {message}",
     "Colour presets" : "Préréglages de couleur",
     "Apply preset {name}" : "Appliquer le préréglage {name}",
@@ -83,6 +84,8 @@ OC.L10N.register(
     "Choose which public link" : "Choisir le lien public",
     "Looking for public links…" : "Recherche de liens publics…",
     "This file has no public link. Create one in the Share link section above, then reopen this panel." : "Ce fichier n'a aucun lien public. Créez-en un dans la section « Lien de partage » ci-dessus, puis rouvrez ce panneau.",
+    "This file has no public link. Create one with the Share button above and choose “Anyone”, then reopen this panel." : "Ce fichier n'a aucun lien public. Créez-en un avec le bouton « Partager » ci-dessus en choisissant « Tout le monde », puis rouvrez ce panneau.",
+    "This file has a public link, but only its owner can see the address." : "Ce fichier a un lien public, mais seul son propriétaire peut en voir l'adresse.",
     "The checkered backing is preview only. The saved file keeps your colours on a transparent background." : "L'arrière-plan en damier n'est qu'un aperçu. Le fichier enregistré conserve vos couleurs sur un fond transparent.",
     "Could not load public links: {message}" : "Impossible de charger les liens publics : {message}",
     "Link {n}" : "Lien {n}"

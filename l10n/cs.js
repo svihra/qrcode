@@ -56,6 +56,7 @@ OC.L10N.register(
     "Please enter a filename." : "Zadejte název souboru.",
     "Saved {filename} to your Files." : "{filename} uloženo do vašich Souborů.",
     "Could not save the QR code: {message}" : "QR kód se nepodařilo uložit: {message}",
+    "A file named {filename} already exists in this folder. Choose another name." : "Soubor s názvem {filename} již v této složce existuje. Zvolte jiný název.",
     "Could not generate a QR code: {message}" : "QR kód se nepodařilo vygenerovat: {message}",
     "Colour presets" : "Předvolby barev",
     "Apply preset {name}" : "Použít předvolbu {name}",
@@ -83,6 +84,8 @@ OC.L10N.register(
     "Choose which public link" : "Vyberte veřejný odkaz",
     "Looking for public links…" : "Hledají se veřejné odkazy…",
     "This file has no public link. Create one in the Share link section above, then reopen this panel." : "Tento soubor nemá žádný veřejný odkaz. Vytvořte jej v části „Sdílet odkaz“ výše a poté tento panel znovu otevřete.",
+    "This file has no public link. Create one with the Share button above and choose “Anyone”, then reopen this panel." : "Tento soubor nemá žádný veřejný odkaz. Vytvořte jej tlačítkem „Sdílet“ výše, zvolte „Kdokoli“ a poté tento panel znovu otevřete.",
+    "This file has a public link, but only its owner can see the address." : "Tento soubor má veřejný odkaz, ale jeho adresu vidí pouze vlastník souboru.",
     "The checkered backing is preview only. The saved file keeps your colours on a transparent background." : "Šachovnicové pozadí je pouze náhled. Uložený soubor zachová vaše barvy na průhledném pozadí.",
     "Could not load public links: {message}" : "Veřejné odkazy se nepodařilo načíst: {message}",
     "Link {n}" : "Odkaz {n}"

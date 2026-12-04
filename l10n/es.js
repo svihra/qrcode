@@ -56,6 +56,7 @@ OC.L10N.register(
     "Please enter a filename." : "Introduzca un nombre de archivo.",
     "Saved {filename} to your Files." : "{filename} guardado en sus Archivos.",
     "Could not save the QR code: {message}" : "No se pudo guardar el código QR: {message}",
+    "A file named {filename} already exists in this folder. Choose another name." : "Ya existe un archivo llamado {filename} en esta carpeta. Elija otro nombre.",
     "Could not generate a QR code: {message}" : "No se pudo generar el código QR: {message}",
     "Colour presets" : "Ajustes de color",
     "Apply preset {name}" : "Aplicar el ajuste {name}",
@@ -83,6 +84,8 @@ OC.L10N.register(
     "Choose which public link" : "Elegir qué enlace público",
     "Looking for public links…" : "Buscando enlaces públicos…",
     "This file has no public link. Create one in the Share link section above, then reopen this panel." : "Este archivo no tiene ningún enlace público. Cree uno en la sección «Compartir enlace» de arriba y vuelva a abrir este panel.",
+    "This file has no public link. Create one with the Share button above and choose “Anyone”, then reopen this panel." : "Este archivo no tiene ningún enlace público. Cree uno con el botón «Compartir» de arriba, elija «Cualquiera» y vuelva a abrir este panel.",
+    "This file has a public link, but only its owner can see the address." : "Este archivo tiene un enlace público, pero solo su propietario puede ver la dirección.",
     "The checkered backing is preview only. The saved file keeps your colours on a transparent background." : "El fondo a cuadros es solo una vista previa. El archivo guardado mantiene sus colores sobre un fondo transparente.",
     "Could not load public links: {message}" : "No se pudieron cargar los enlaces públicos: {message}",
     "Link {n}" : "Enlace {n}"
