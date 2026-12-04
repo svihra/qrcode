@@ -44,7 +44,7 @@ jobs:
             - name: Assemble runtime tarball
               run: |
                   mkdir -p "build/$APP_ID"
-                  cp -r appinfo lib templates img js l10n composer.json "build/$APP_ID/"
+                  cp -r appinfo lib templates img js l10n composer.json CHANGELOG.md "build/$APP_ID/"
                   find "build/$APP_ID/js" -name '*.map' -delete
                   tar -czf "$APP_ID.tar.gz" -C build "$APP_ID"
 
