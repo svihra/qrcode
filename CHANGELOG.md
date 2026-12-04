@@ -4,6 +4,10 @@ All notable changes to this project are documented here, following [Keep a Chang
 
 ## [0.7.1] - 2026-12-04
 
+### Added
+
+- Public-link QR codes in the sharing sidebar also find links created with Nextcloud 35's Unified Sharing, when an admin switches it on (`sharing.unified_api_enable`). Without a public link, the sidebar then points to the Share button and "Anyone" instead of the Share link section, which that mode removes.
+
 ### Changed
 
 - Nextcloud 35 is now supported (closes #1). The supported range is 30 through 35.
