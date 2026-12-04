@@ -31,7 +31,7 @@ import { translate as t } from '@nextcloud/l10n'
 
 import { DEFAULT_APPEARANCE, DEFAULT_PRESET, qrOptions } from './qr.js'
 import { fetchSettings } from './presets.js'
-import { fetchPublicLinks } from './share.js'
+import { fetchPublicLinks, unifiedSharingAvailable } from './share.js'
 import { BELOW_PICKER_Z_INDEX, notifyError, notifySuccess, pickDirectory, sanitizeFilename, uploadToFiles } from './upload.js'
 
 import './sharing.css'
@@ -223,7 +223,7 @@ function buildSection(el, fileInfo) {
         let links
         let failure = null
         try {
-            links = await fetchPublicLinks(path)
+            links = await fetchPublicLinks(path, fileInfo.id)
         } catch (e) {
             failure = e
         }
@@ -242,7 +242,10 @@ function buildSection(el, fileInfo) {
         }
         state.publicLinks = links
         if (!state.publicLinks.length) {
-            setStatus(t(APP_ID, 'This file has no public link. Create one in the Share link section above, then reopen this panel.'))
+            // With Unified Sharing on, the Share button replaces the Share link section.
+            setStatus(unifiedSharingAvailable()
+                ? t(APP_ID, 'This file has no public link. Create one with the Share button above and choose “Anyone”, then reopen this panel.')
+                : t(APP_ID, 'This file has no public link. Create one in the Share link section above, then reopen this panel.'))
             return
         }
         populateLinkSelect()

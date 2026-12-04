@@ -84,6 +84,7 @@ OC.L10N.register(
     "Choose which public link" : "Wybierz łącze publiczne",
     "Looking for public links…" : "Wyszukiwanie łączy publicznych…",
     "This file has no public link. Create one in the Share link section above, then reopen this panel." : "Ten plik nie ma łącza publicznego. Utwórz je w sekcji „Udostępnij łącze” powyżej, a następnie otwórz ten panel ponownie.",
+    "This file has no public link. Create one with the Share button above and choose “Anyone”, then reopen this panel." : "Ten plik nie ma łącza publicznego. Utwórz je przyciskiem „Udostępnij” powyżej, wybierz „Każdy”, a następnie otwórz ten panel ponownie.",
     "The checkered backing is preview only. The saved file keeps your colours on a transparent background." : "Szachownicowe tło to tylko podgląd. Zapisany plik zachowuje Twoje kolory na przezroczystym tle.",
     "Could not load public links: {message}" : "Nie można załadować łączy publicznych: {message}",
     "Link {n}" : "Łącze {n}"

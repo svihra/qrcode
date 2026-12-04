@@ -84,6 +84,7 @@ OC.L10N.register(
     "Choose which public link" : "Elegir qué enlace público",
     "Looking for public links…" : "Buscando enlaces públicos…",
     "This file has no public link. Create one in the Share link section above, then reopen this panel." : "Este archivo no tiene ningún enlace público. Cree uno en la sección «Compartir enlace» de arriba y vuelva a abrir este panel.",
+    "This file has no public link. Create one with the Share button above and choose “Anyone”, then reopen this panel." : "Este archivo no tiene ningún enlace público. Cree uno con el botón «Compartir» de arriba, elija «Cualquiera» y vuelva a abrir este panel.",
     "The checkered backing is preview only. The saved file keeps your colours on a transparent background." : "El fondo a cuadros es solo una vista previa. El archivo guardado mantiene sus colores sobre un fondo transparente.",
     "Could not load public links: {message}" : "No se pudieron cargar los enlaces públicos: {message}",
     "Link {n}" : "Enlace {n}"
