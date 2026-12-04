@@ -93,16 +93,16 @@
             </div>
             <div class="qrcode-actions">
                 <div class="qrcode-actions-row">
-                    <button type="button" class="primary" :disabled="!payload" @click="downloadPng">
+                    <button type="button" class="primary" :disabled="!canExport" @click="downloadPng">
                         {{ t('qrcode', 'Download PNG') }}
                     </button>
-                    <button type="button" :disabled="!payload" @click="downloadSvg">
+                    <button type="button" :disabled="!canExport" @click="downloadSvg">
                         {{ t('qrcode', 'Download SVG') }}
                     </button>
                 </div>
                 <button type="button"
                     class="qrcode-save"
-                    :disabled="!payload"
+                    :disabled="!canExport"
                     :aria-label="t('qrcode', 'Save the QR code to your Files')"
                     @click="openSaveDialog">
                     {{ t('qrcode', 'Save to Files…') }}
@@ -167,7 +167,7 @@
                         <button type="button" :disabled="saving" @click="closeSaveDialog">
                             {{ t('qrcode', 'Cancel') }}
                         </button>
-                        <button type="submit" class="primary" :disabled="saving">
+                        <button type="submit" class="primary" :disabled="saving || !canExport">
                             {{ t('qrcode', 'Save') }}
                         </button>
                     </div>
@@ -209,6 +209,11 @@ export default {
             errorLevel: appearance.errorLevel,
             size: defaultSize,
             error: '',
+            // True only once the canvas holds the QR for the current payload
+            // and options; render() clears it first, so a failed or pending
+            // render never leaves the previous QR exportable.
+            rendered: false,
+            renderSeq: 0,
             presets,
             saveDialogOpen: false,
             picking: false,
@@ -225,6 +230,9 @@ export default {
         },
         payload() {
             return encodePayload(this.contentType, this.fields)
+        },
+        canExport() {
+            return Boolean(this.payload) && this.rendered && !this.error
         },
         errorLevelOptions() {
             return errorLevelOptions(t)
@@ -271,14 +279,22 @@ export default {
         },
 
         async render() {
+            // Only the latest render may set the outcome.
+            const seq = (this.renderSeq += 1)
             this.error = ''
+            this.rendered = false
             if (!this.payload) {
                 return
             }
             try {
                 await QRCode.toCanvas(this.$refs.canvas, this.payload, this.options)
+                if (seq === this.renderSeq) {
+                    this.rendered = true
+                }
             } catch (e) {
-                this.error = t('qrcode', 'Could not generate a QR code: {message}', { message: e.message })
+                if (seq === this.renderSeq) {
+                    this.error = t('qrcode', 'Could not generate a QR code: {message}', { message: e.message })
+                }
             }
         },
 
@@ -301,14 +317,21 @@ export default {
         },
 
         async downloadPng() {
-            this.triggerDownload(await this.pngBlob(), 'qrcode.png')
+            if (this.canExport) {
+                this.triggerDownload(await this.pngBlob(), 'qrcode.png')
+            }
         },
 
         async downloadSvg() {
-            this.triggerDownload(await this.svgBlob(), 'qrcode.svg')
+            if (this.canExport) {
+                this.triggerDownload(await this.svgBlob(), 'qrcode.svg')
+            }
         },
 
         openSaveDialog() {
+            if (!this.canExport) {
+                return
+            }
             this.saveDialogOpen = true
             this.$nextTick(() => this.$refs.filenameInput?.focus())
         },
@@ -339,6 +362,9 @@ export default {
         },
 
         async save() {
+            if (!this.canExport) {
+                return
+            }
             const name = sanitizeFilename(this.saveName)
             if (name === '') {
                 notifyError(t('qrcode', 'Please enter a filename.'))
