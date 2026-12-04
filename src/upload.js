@@ -18,8 +18,16 @@ function remotePath(directory, filename) {
     return `${base}/${filename}`
 }
 
-// Open the Nextcloud folder picker; resolves with the chosen directory path,
-// or null when the user cancels.
+// z-index for a save dialog while the folder picker is in front of it: one
+// below the picker's modal mask (NcModal .modal-mask, z-index 9998 in
+// @nextcloud/vue 8 and 9, NC 30 to 35). The mask then covers the dialog
+// without hiding it, so the dialog is back as soon as the picker closes.
+export const BELOW_PICKER_Z_INDEX = 9997
+
+// Open the Nextcloud folder picker; resolves with the chosen directory path.
+// OC.dialogs.filepicker calls back only on Choose, so closing the picker
+// without a choice leaves the promise pending: never hide or lock a dialog
+// until it settles.
 export function pickDirectory() {
     return new Promise((resolve) => {
         OC.dialogs.filepicker(

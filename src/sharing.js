@@ -32,7 +32,7 @@ import { translate as t } from '@nextcloud/l10n'
 import { DEFAULT_APPEARANCE, DEFAULT_PRESET, qrOptions } from './qr.js'
 import { fetchSettings } from './presets.js'
 import { fetchPublicLinks } from './share.js'
-import { notifyError, notifySuccess, pickDirectory, sanitizeFilename, uploadToFiles } from './upload.js'
+import { BELOW_PICKER_Z_INDEX, notifyError, notifySuccess, pickDirectory, sanitizeFilename, uploadToFiles } from './upload.js'
 
 import './sharing.css'
 
@@ -419,43 +419,37 @@ function buildSection(el, fileInfo) {
         dialog.appendChild(footer)
         overlay.appendChild(dialog)
 
-        // True while NC's file picker is open in front of us.
-        let picking = false
+        // Focusable, so a click inside the dialog keeps Escape on it.
+        dialog.tabIndex = -1
 
         function close() {
-            document.removeEventListener('keydown', onKeydown)
             overlay.remove()
         }
 
-        function onKeydown(event) {
-            if (event.key === 'Escape' && !picking) {
-                close()
-            }
-        }
-
         chooseButton.addEventListener('click', async () => {
-            // Hide our overlay so NC's picker is not blocked by it, suppress
-            // backdrop-close, then restore once the picker resolves.
-            picking = true
-            overlay.style.display = 'none'
-            try {
-                const directory = await pickDirectory()
-                if (directory !== null) {
-                    destInput.value = directory
-                }
-            } finally {
-                picking = false
-                overlay.style.display = ''
+            // Sit under NC's picker instead of hiding: the picker never reports
+            // a close without a choice, so a hidden dialog would not come back.
+            // Its mask takes backdrop clicks and its focus trap takes Escape.
+            overlay.style.zIndex = String(BELOW_PICKER_Z_INDEX)
+            const directory = await pickDirectory()
+            if (directory !== null) {
+                destInput.value = directory
             }
         })
 
         cancelButton.addEventListener('click', close)
         overlay.addEventListener('click', (event) => {
-            if (event.target === overlay && !picking) {
+            if (event.target === overlay) {
                 close()
             }
         })
-        document.addEventListener('keydown', onKeydown)
+        // On the overlay, not the document: Escape typed in the picker then
+        // closes only the picker, and nothing outlives the dialog.
+        overlay.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                close()
+            }
+        })
 
         confirmButton.addEventListener('click', async () => {
             const name = sanitizeFilename(nameInput.value)

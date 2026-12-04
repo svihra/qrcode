@@ -111,9 +111,9 @@
         </aside>
 
         <div v-if="saveDialogOpen"
-            v-show="!picking"
             class="qrcode-modal-overlay"
-            @click.self="onOverlayClick">
+            :style="{ zIndex: overlayZIndex }"
+            @click.self="closeSaveDialog">
             <div ref="saveDialog"
                 class="qrcode-modal"
                 role="dialog"
@@ -183,7 +183,7 @@ import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
 
 import { CONTENT_TYPES, DEFAULT_APPEARANCE, DEFAULT_PRESET, DEFAULT_SIZE, SIZES, encodePayload, errorLevelOptions, qrOptions } from './qr.js'
-import { notifyError, notifySuccess, pickDirectory, sanitizeFilename, uploadToFiles } from './upload.js'
+import { BELOW_PICKER_Z_INDEX, notifyError, notifySuccess, pickDirectory, sanitizeFilename, uploadToFiles } from './upload.js'
 
 export default {
     name: 'App',
@@ -216,7 +216,8 @@ export default {
             renderSeq: 0,
             presets,
             saveDialogOpen: false,
-            picking: false,
+            // null keeps the stylesheet's z-index; set once the picker opens.
+            overlayZIndex: null,
             saving: false,
             saveName: 'qrcode',
             saveFormat: 'png',
@@ -332,6 +333,7 @@ export default {
             if (!this.canExport) {
                 return
             }
+            this.overlayZIndex = null
             this.saveDialogOpen = true
             this.$nextTick(() => this.$refs.filenameInput?.focus())
         },
@@ -340,24 +342,14 @@ export default {
             this.saveDialogOpen = false
         },
 
-        // Ignore backdrop clicks while the file picker is open in front of us.
-        onOverlayClick() {
-            if (!this.picking) {
-                this.closeSaveDialog()
-            }
-        },
-
         async chooseDestination() {
-            // Hide our overlay so NC's file picker is not blocked by it, and
-            // suppress backdrop-close, then restore once the picker resolves.
-            this.picking = true
-            try {
-                const directory = await pickDirectory()
-                if (directory !== null) {
-                    this.saveDirectory = directory
-                }
-            } finally {
-                this.picking = false
+            // Sit under NC's picker instead of hiding: the picker never reports
+            // a close without a choice, so a hidden dialog would not come back.
+            // Its mask takes backdrop clicks and its focus trap takes Escape.
+            this.overlayZIndex = BELOW_PICKER_Z_INDEX
+            const directory = await pickDirectory()
+            if (directory !== null) {
+                this.saveDirectory = directory
             }
         },
 
