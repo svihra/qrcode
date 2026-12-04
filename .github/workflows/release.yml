@@ -44,9 +44,20 @@ jobs:
             - name: Assemble runtime tarball
               run: |
                   mkdir -p "build/$APP_ID"
-                  cp -r appinfo lib templates img js composer.json "build/$APP_ID/"
+                  cp -r appinfo lib templates img js l10n composer.json "build/$APP_ID/"
                   find "build/$APP_ID/js" -name '*.map' -delete
                   tar -czf "$APP_ID.tar.gz" -C build "$APP_ID"
+
+            - name: Verify tarball carries every translation catalog
+              run: |
+                  listing="$(tar -tzf "$APP_ID.tar.gz")"
+                  # An empty l10n/ leaves the globs unexpanded, which fails too.
+                  for catalog in l10n/*.js l10n/*.json; do
+                      if ! printf '%s\n' "$listing" | grep -qxF "$APP_ID/$catalog"; then
+                          echo "Tarball lacks $catalog" >&2
+                          exit 1
+                      fi
+                  done
 
             - name: Sign tarball
               env:

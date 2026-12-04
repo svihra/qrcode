@@ -67,8 +67,9 @@ A tag-triggered (`v*`) workflow (`.github/workflows/release.yml`):
 1. `npm ci && npm run build`.
 2. Verify the tag matches `<version>` in `appinfo/info.xml`.
 3. Assemble `build/qrcode/` from runtime files **only**: `appinfo lib templates img js
-   composer.json`. Excludes `node_modules`, `src`, `test`, `package*.json`,
+   l10n composer.json`. Excludes `node_modules`, `src`, `test`, `package*.json`,
    `vite.config.js`, and `js/*.map` source maps. Tarball stays far under the 20 MB limit.
+   The workflow stops before signing if the tarball lacks any `l10n/` catalog.
 4. Sign the tarball with `openssl dgst` as above.
 5. Publish a GitHub release with the tarball attached, giving a stable HTTPS download URL.
 6. `POST https://apps.nextcloud.com/api/v1/apps/releases` with
