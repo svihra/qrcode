@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.7.1] - 2026-12-04
+
+### Changed
+
+- Nextcloud 35 is now supported (closes #1). The supported range is 30 through 35.
+
 ## [0.7.0] - 2026-06-30
 
 ### Added

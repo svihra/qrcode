@@ -58,7 +58,7 @@ export async function uploadToFiles({ name, directory, format, blob }) {
     return filename
 }
 
-// OCP.Toast is the toast API available on every supported version (NC30-34).
+// OCP.Toast is the toast API available on every supported version (NC30-35).
 // The legacy OC.Notification.showTemporary was removed after NC31, so it must
 // not be used. Guarded so a missing API can never break the save flow.
 function toast(level, message) {

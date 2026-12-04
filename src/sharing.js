@@ -10,7 +10,7 @@
 //   registerSection(cb) calls cb(el, fileInfo) with the wrapper element (a v-for
 //   ref array). We inject plain DOM into el and return an empty component.
 //
-//   NC31-34 (Vue 3 sidebar, SidebarTabExternalSectionLegacy):
+//   NC31-35 (Vue 3 sidebar, SidebarTabExternalSectionLegacy):
 //     component = computed(() => sectionCallback(undefined, fileInfo))
 //     <component :is="component" :file-info="fileInfo"/>
 //   cb is called with el === undefined; the return value must be a real mountable
