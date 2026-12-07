@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # Seed one Nextcloud test instance with the fixtures checks.mjs reads.
 # Usage: seed.sh <start json> <password file> <secrets dir>
-#   <start json>     the JSON line of nextcloud-instance.sh (base, id, context, version)
+#   <start json>     the JSON line of lib/start-instance.sh (base, id, version)
 #   <password file>  admin password; user bob gets the same one
 #   <secrets dir>    mode-700 directory for the curl config files and the link password
 # Prints the start JSON plus ids and links as one JSON line. The links are public share
 # addresses: keep the output in the run directory, never in a log.
-# Follows NextcloudSeeding.md of the deck's ContainerTests skill: the full container ID for
-# every docker call, no password in argv, --noproxy for every loopback curl.
+# The full container ID for every docker call, no password in argv, --noproxy for every loopback curl.
 set -euo pipefail
 
 [ "$#" -eq 3 ] || { echo "usage: seed.sh <start json> <password file> <secrets dir>" >&2; exit 2; }
@@ -17,13 +16,10 @@ secrets="$3"
 
 base=$(jq -r .base "$start_json")
 container_id=$(jq -r .id "$start_json")
-export DOCKER_CONTEXT
-DOCKER_CONTEXT=$(jq -r '.context // "desktop-linux"' "$start_json")
-docker_cmd=(docker --context "$DOCKER_CONTEXT")
 
 if [[ ! $base =~ ^http://(127\.0\.0\.1|localhost):[0-9]+$ ]]; then echo "base is not a loopback URL: $base" >&2; exit 1; fi
-found_id=$("${docker_cmd[@]}" inspect --format '{{.Id}}' "$container_id" || true)
-[[ -n $container_id && $found_id == "$container_id" ]] || { echo "container id $container_id not found on context $DOCKER_CONTEXT" >&2; exit 1; }
+found_id=$(docker inspect --format '{{.Id}}' "$container_id" || true)
+[[ -n $container_id && $found_id == "$container_id" ]] || { echo "container id $container_id not found" >&2; exit 1; }
 install -d -m 700 "$secrets"
 
 OC_PASS="$(<"$password_file")"
@@ -38,7 +34,7 @@ done
 as_admin() { curl -q -sS -f --noproxy '*' -K "$secrets/curl-admin.conf" "$@"; }
 as_bob() { curl -q -sS -f --noproxy '*' -K "$secrets/curl-bob.conf" "$@"; }
 
-"${docker_cmd[@]}" exec -e OC_PASS -u www-data "$container_id" php occ user:add --password-from-env bob >&2
+docker exec -e OC_PASS -u www-data "$container_id" php occ user:add --password-from-env bob >&2
 
 dav="$base/remote.php/dav/files"
 for file in alpha.txt beta.txt gamma.txt shared.txt; do

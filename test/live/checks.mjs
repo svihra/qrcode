@@ -8,64 +8,32 @@
 //   QRCODE_LIVE_MODE           full     all generator, settings, sidebar, save and user checks
 //                              unified  Unified Sharing checks (NC 35 with sharing.unified_api_enable on)
 //                              disabled app disabled: Files page must carry no QR section and no app errors
-//   QRCODE_SKILLS_DIR          the deck's skills directory, default <repo root>/.claude/skills
-//   QRCODE_LIVE_CHROME         Chrome executable, default the macOS system Chrome
+//   QRCODE_LIVE_CHROME         Chrome executable; without it Playwright starts the installed Google Chrome
 // Prints one line per check and ends with the SUMMARY line of createRecorder.
 
 import { randomUUID } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import jsQR from 'jsqr'
 import { chromium, request } from 'playwright-core'
 
 import { CONTENT_TYPES, encodePayload } from '../../src/qr.js'
-
-const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url))
-const SKILLS_DIR = resolve(process.env.QRCODE_SKILLS_DIR || join(REPO_ROOT, '.claude/skills'))
-const DECK_MODULES = {
-    browser: {
-        path: join(SKILLS_DIR, 'BrowserChecks/scripts/playwright-helpers.mjs'),
-        exports: ['createRecorder', 'launchProfile', 'waitFor', 'decodeCanvas', 'capturePageErrors', 'pageFetch'],
-    },
-    nextcloud: {
-        path: join(SKILLS_DIR, 'ContainerTests/scripts/nextcloud-page.mjs'),
-        exports: ['CORE_PICKER_REJECTION', 'maskShareLinks', 'loginNextcloud', 'ocs', 'dav', 'toasts', 'clearToasts',
-            'openFileDetails', 'selectSidebarTab', 'switchFileDetails'],
-    },
-}
-
-async function importDeck() {
-    const modules = {}
-    for (const [key, { path, exports }] of Object.entries(DECK_MODULES)) {
-        if (!existsSync(path)) {
-            console.error(`qrcode live checks: deck helper missing: ${path}. Set QRCODE_SKILLS_DIR to the deployed deck skills directory (now ${SKILLS_DIR}).`)
-            process.exit(2)
-        }
-        const loaded = await import(pathToFileURL(path).href)
-        const missing = exports.filter((name) => loaded[name] === undefined)
-        if (missing.length) {
-            console.error(`qrcode live checks: ${path} lacks the export(s) ${missing.join(', ')}. Deploy a deck version that has them (QRCODE_SKILLS_DIR=${SKILLS_DIR}).`)
-            process.exit(2)
-        }
-        modules[key] = loaded
-    }
-    return modules
-}
-
-const deck = await importDeck()
-const { createRecorder, launchProfile, waitFor, decodeCanvas, capturePageErrors, pageFetch } = deck.browser
-const {
-    CORE_PICKER_REJECTION, maskShareLinks, loginNextcloud, ocs, dav, toasts, clearToasts,
-    openFileDetails, selectSidebarTab, switchFileDetails,
-} = deck.nextcloud
+import { capturePageErrors, createRecorder, decodeCanvas, launchProfile, pageFetch, waitFor } from './lib/browser.mjs'
+import {
+    CORE_PICKER_REJECTION, clearToasts, dav, loginNextcloud, maskShareLinks, ocs, openFileDetails, selectSidebarTab,
+    switchFileDetails, toasts,
+} from './lib/nextcloud.mjs'
 
 const deCatalog = JSON.parse(readFileSync(new URL('../../l10n/de.json', import.meta.url), 'utf8')).translations
 
 if (process.argv[2] === '--self-check') {
-    for (const [key, { path, exports }] of Object.entries(DECK_MODULES)) {
-        console.log(`self-check: ${key} ${path}: ${exports.map((name) => `${name}:${typeof deck[key][name]}`).join(' ')}`)
+    const helpers = {
+        'lib/browser.mjs': { createRecorder, launchProfile, waitFor, decodeCanvas, capturePageErrors, pageFetch },
+        'lib/nextcloud.mjs': { CORE_PICKER_REJECTION, maskShareLinks, loginNextcloud, ocs, dav, toasts, clearToasts, openFileDetails, selectSidebarTab, switchFileDetails },
+    }
+    for (const [file, named] of Object.entries(helpers)) {
+        console.log(`self-check: ${file}: ${Object.entries(named).map(([name, value]) => `${name}:${value instanceof RegExp ? 'regexp' : typeof value}`).join(' ')}`)
     }
     console.log(`self-check: playwright-core chromium.launchPersistentContext:${typeof chromium.launchPersistentContext} request.newContext:${typeof request.newContext}, jsqr:${typeof jsQR}`)
     console.log(`self-check: src/qr.js ${CONTENT_TYPES.length} content types, l10n/de.json "Save to Files…" -> "${deCatalog['Save to Files…']}"`)
@@ -74,7 +42,7 @@ if (process.argv[2] === '--self-check') {
 
 const label = process.argv[2] ?? ''
 if (!/^[a-z0-9][a-z0-9_.-]*$/.test(label) || process.argv.length !== 3) {
-    console.error('usage: checks.mjs <label> (lowercase, as run-matrix.sh passes it) or checks.mjs --self-check')
+    console.error('usage: checks.mjs <label> (lowercase, as lib/matrix.sh passes it) or checks.mjs --self-check')
     process.exit(2)
 }
 function requiredEnv(name) {
@@ -91,7 +59,7 @@ const instance = JSON.parse(readFileSync(requiredEnv('QRCODE_LIVE_INSTANCE'), 'u
 const password = readFileSync(requiredEnv('QRCODE_LIVE_PASSWORD_FILE'), 'utf8').trim()
 const base = instance.base
 const version = instance.version
-const CHROME = process.env.QRCODE_LIVE_CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const BROWSER = process.env.QRCODE_LIVE_CHROME ? { executablePath: process.env.QRCODE_LIVE_CHROME } : { channel: 'chrome' }
 const SAVE_FOLDER = '/Ä & Co #1'
 const RUN_TAG = Date.now().toString(36)
 const UNIFIED_API = 'apps/sharing/api/v1'
@@ -830,7 +798,7 @@ async function disabledCheck(page) {
 const contexts = []
 async function openProfile(name) {
     const context = await launchProfile(chromium, {
-        executablePath: CHROME,
+        ...BROWSER,
         runDir: join(runDir, 'browser', label),
         name,
         headless: true,

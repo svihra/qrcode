@@ -2,35 +2,25 @@
 # Run the live browser checks of the qrcode app against throwaway Nextcloud containers.
 # Usage: test/live/run.sh [<major>...]            default: 30 31 34 35
 #        npm run test:live -- [<major>...]
-# One run id for the whole matrix. Starts one container per version on a checked loopback
-# port, seeds it, builds the app and deploys the build, runs the full checks on every
-# version, the Unified Sharing checks on 35 and the app-disabled check on one version.
-# Always ends with remove-run.sh and moves the run's secrets to the trash.
+# One run id for the whole matrix. Starts one container per version on a free loopback
+# port, builds the app and deploys the build, seeds every container, runs the full checks on
+# every version, the Unified Sharing checks on 35 and the app-disabled check on one version.
+# Always ends with lib/remove-run.sh and removes the run's secrets.
 # Environment:
-#   QRCODE_SKILLS_DIR              deck skills directory, default <repo root>/.claude/skills
-#   DOCKER_CONTEXT                 default desktop-linux
 #   QRCODE_LIVE_PORT_BASE          first port tried, default 18930
 #   QRCODE_LIVE_DEADLINE           seconds per label, default 1200
 #   QRCODE_LIVE_DISABLED_VERSION   version for the app-disabled check, default the first one
+#   QRCODE_LIVE_CHROME             Chrome executable, default the installed Google Chrome
+#   DOCKER_CONTEXT                 read by the docker CLI itself, when set
 # Logs, results and instance files go to test/live/runs/<run id>/ (gitignored).
 set -euo pipefail
 umask 077
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$here/../.." && pwd)"
-export QRCODE_SKILLS_DIR="${QRCODE_SKILLS_DIR:-$repo_root/.claude/skills}"
-container_scripts="$QRCODE_SKILLS_DIR/ContainerTests/scripts"
+lib="$here/lib"
 
-for needed in "$container_scripts/nextcloud-instance.sh" "$container_scripts/deploy-build.sh" \
-    "$container_scripts/run-matrix.sh" "$container_scripts/remove-run.sh" \
-    "$container_scripts/nextcloud-page.mjs" "$QRCODE_SKILLS_DIR/BrowserChecks/scripts/playwright-helpers.mjs" \
-    "$QRCODE_SKILLS_DIR/BrowserChecks/scripts/deadline-run"; do
-    if [ ! -f "$needed" ]; then
-        echo "run.sh: deck helper missing: $needed. Set QRCODE_SKILLS_DIR to the deployed deck skills directory (now $QRCODE_SKILLS_DIR)." >&2
-        exit 2
-    fi
-done
-for tool in docker jq curl openssl node npm python3 shasum trash; do
+for tool in docker jq curl openssl node npm python3 shasum; do
     command -v "$tool" >/dev/null || { echo "run.sh: $tool not found on PATH" >&2; exit 2; }
 done
 
@@ -49,9 +39,7 @@ if [[ " ${versions[*]} " != *" $disabled_version "* ]]; then
 fi
 deadline="${QRCODE_LIVE_DEADLINE:-1200}"
 port_base="${QRCODE_LIVE_PORT_BASE:-18930}"
-tracker="${APP_TRACKER_FILE:-$HOME/.config/app-tracker/apps.toml}"
 
-export DOCKER_CONTEXT="${DOCKER_CONTEXT:-desktop-linux}"
 run_id="ct-$(date -u +%Y%m%d%H%M%S)-$(openssl rand -hex 3)"
 mkdir -p "$repo_root/test/live/runs"
 run_root="$repo_root/test/live/runs/$run_id"
@@ -60,7 +48,7 @@ secrets="$run_root/secrets"
 mkdir -m 700 "$secrets"
 export QRCODE_LIVE_RUN_ROOT="$run_root"
 exec > >(tee "$run_root/run.log") 2>&1
-echo "== run $run_id, versions ${versions[*]}, context $DOCKER_CONTEXT, logs in $run_root"
+echo "== run $run_id, versions ${versions[*]}, logs in $run_root"
 
 echo "== build"
 (cd "$repo_root" && npm run build)
@@ -74,11 +62,11 @@ printf 'Qr-%s-Live' "$(openssl rand -hex 12)" >|"$secrets/admin-password"
 cleanup() {
     local status=$?
     echo "== clean up"
-    "$container_scripts/remove-run.sh" "$run_id" || {
-        echo "remove-run.sh failed; run it again: DOCKER_CONTEXT=$DOCKER_CONTEXT $container_scripts/remove-run.sh $run_id"
+    "$lib/remove-run.sh" "$run_id" || {
+        echo "remove-run.sh failed; run it again: test/live/lib/remove-run.sh $run_id"
         status=1
     }
-    trash "$secrets" || { echo "trash failed: move $secrets to the trash by hand"; status=1; }
+    rm -r "$secrets" || { echo "cannot remove $secrets; remove it by hand"; status=1; }
     echo "== run $run_id exit $status"
     exit "$status"
 }
@@ -88,9 +76,6 @@ trap 'exit 130' INT TERM
 used_ports=()
 port_free() {
     local port="$1" used probe=0
-    if [ "$tracker" != none ] && [ -r "$tracker" ] && grep -Eq "(^|[^0-9])${port}([^0-9]|$)" "$tracker"; then
-        return 1
-    fi
     # The +"..." form keeps bash 3.2 (macOS) from calling an empty array unbound under set -u.
     for used in ${used_ports[@]+"${used_ports[@]}"}; do
         [ "$used" != "$port" ] || return 1
@@ -116,8 +101,8 @@ start_pids=()
 for version in "${versions[@]}"; do
     pick_port
     echo "nc$version: port $chosen_port"
-    "$container_scripts/nextcloud-instance.sh" "$run_id" "$version" "$chosen_port" "$secrets/admin-password" \
-        "$app_dir" qrcode >|"$run_root/start-nc$version.json" 2>|"$run_root/start-nc$version.log" &
+    "$lib/start-instance.sh" "$run_id" "$version" "$chosen_port" "$secrets/admin-password" \
+        >|"$run_root/start-nc$version.json" 2>|"$run_root/start-nc$version.log" &
     start_pids+=("$!")
 done
 start_failed=0
@@ -140,22 +125,15 @@ container_of() {
 occ_in() {
     local version="$1"
     shift
-    docker --context "$DOCKER_CONTEXT" exec -u www-data "$(container_of "$version")" php occ "$@"
+    docker exec -u www-data "$(container_of "$version")" php occ "$@"
 }
-
-echo "== seed"
-for version in "${versions[@]}"; do
-    "$here/seed.sh" "$run_root/start-nc$version.json" "$secrets/admin-password" "$secrets/nc$version" \
-        >|"$run_root/instance-nc$version.json" 2>|"$run_root/seed-nc$version.log"
-    echo "nc$version: seeded, ids $(jq -c .ids "$run_root/instance-nc$version.json")"
-done
 
 echo "== deploy"
 container_ids=()
 for version in "${versions[@]}"; do
     container_ids+=("$(container_of "$version")")
 done
-"$container_scripts/deploy-build.sh" --run "$run_id" --owner www-data:www-data "$app_dir" js/qrcode-sharing.mjs "${container_ids[@]}"
+"$lib/deploy.sh" "$run_id" "$app_dir" qrcode js/qrcode-sharing.mjs "${container_ids[@]}"
 built_hash=$(shasum -a 256 <"$app_dir/js/qrcode-sharing.mjs" | cut -d ' ' -f 1)
 for version in "${versions[@]}"; do
     bundle_url="$(jq -r .base "$run_root/start-nc$version.json")/custom_apps/qrcode/js/qrcode-sharing.mjs"
@@ -165,6 +143,13 @@ for version in "${versions[@]}"; do
         exit 1
     fi
     echo "nc$version: web server serves the built sharing bundle (sha256 ${built_hash:0:12})"
+done
+
+echo "== seed"
+for version in "${versions[@]}"; do
+    "$here/seed.sh" "$run_root/start-nc$version.json" "$secrets/admin-password" "$secrets/nc$version" \
+        >|"$run_root/instance-nc$version.json" 2>|"$run_root/seed-nc$version.log"
+    echo "nc$version: seeded, ids $(jq -c .ids "$run_root/instance-nc$version.json")"
 done
 
 matrix_failures=()
@@ -185,7 +170,7 @@ run_matrix() {
     local name="$1"
     shift
     echo "== checks: $name ($*)"
-    "$container_scripts/run-matrix.sh" "$deadline" "$run_root/logs-$name" "$here/run-label.sh" "$@" ||
+    "$lib/matrix.sh" "$deadline" "$run_root/logs-$name" "$here/run-label.sh" "$@" ||
         matrix_failures+=("$name")
     end_browsers "$@"
 }

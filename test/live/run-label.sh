@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The command run-matrix.sh runs for one label: nc<major> (full mode), nc<major>-unified
+# The command lib/matrix.sh runs for one label: nc<major> (full mode), nc<major>-unified
 # or nc<major>-disabled. Sets the inputs of checks.mjs from the label and the run root.
 # Usage: run-label.sh <label>      (QRCODE_LIVE_RUN_ROOT names the run root that run.sh made)
 set -euo pipefail
