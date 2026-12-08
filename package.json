@@ -9,7 +9,8 @@
         "build": "vite --mode production build",
         "dev": "vite --mode development build",
         "watch": "vite --mode development build --watch",
-        "test": "node test/qr.test.mjs && node test/share.test.mjs"
+        "test": "node test/qr.test.mjs && node test/share.test.mjs",
+        "test:live": "bash test/live/run.sh"
     },
     "dependencies": {
         "@nextcloud/auth": "^2.6.0",
@@ -23,6 +24,8 @@
     },
     "devDependencies": {
         "@nextcloud/vite-config": "^2.5.0",
+        "jsqr": "1.4.0",
+        "playwright-core": "1.49.1",
         "vite": "^7.1.10"
     }
 }

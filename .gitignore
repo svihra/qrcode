@@ -3,6 +3,7 @@ js/
 vendor/
 .DS_Store
 *.log
+test/live/runs/
 
 # signing key — never commit
 *.key
